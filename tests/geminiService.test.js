@@ -37,6 +37,16 @@ describe('geminiService core AI & failover engine', () => {
     });
     expect(claim._meta.mode).toBe('offline_demo');
 
+    const ledgerClaim = await scanDocumentAndDraftClaim(
+      null,
+      'My wages of ₹200 for 1 day have not been paid.',
+      'en-IN',
+      { keys: [] }
+    );
+    expect(ledgerClaim.extracted_fields.amount_disputed_inr).toBe(200);
+    expect(ledgerClaim.extracted_fields.days_unpaid).toBe(1);
+    expect(ledgerClaim.claim_letter_en).not.toContain('..');
+
     const matched = await matchWelfareSchemes(
       { age: 32, occupation: 'construction', monthly_income_inr: 12000, state: 'Uttar Pradesh', rural: false },
       schemes,

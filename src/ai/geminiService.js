@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import defaultSchemes from '../data/schemes.json';
 
 const DEFAULT_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const rejectedAuthKeys = new Set();
 
 function getConfiguredKeys(explicitKeys) {
   if (Array.isArray(explicitKeys)) {
@@ -52,13 +53,16 @@ function parseJsonResponse(rawText) {
 }
 
 async function runWithKeyFailover({ keys, models = DEFAULT_MODELS, clientFactory, runRequest }) {
-  const keyEntries = getConfiguredKeys(keys);
+  const useDefaultClient = typeof clientFactory !== 'function';
+  const keyEntries = getConfiguredKeys(keys).filter(
+    (entry) => !useDefaultClient || !rejectedAuthKeys.has(entry.key)
+  );
   if (keyEntries.length === 0) {
     return { ok: false, reason: 'no_api_keys' };
   }
 
   const makeClient =
-    typeof clientFactory === 'function'
+    !useDefaultClient
       ? clientFactory
       : (apiKey) => new GoogleGenAI({ apiKey });
 
@@ -72,6 +76,10 @@ async function runWithKeyFailover({ keys, models = DEFAULT_MODELS, clientFactory
       } catch (err) {
         lastError = err;
         const msg = String(err?.message || '').toLowerCase();
+        const isAuthError = err?.status === 401 || err?.status === 403 || msg.includes('unauthorized') || msg.includes('api key');
+        if (isAuthError && useDefaultClient) {
+          rejectedAuthKeys.add(key);
+        }
         const isModelNotFound = err?.status === 404 || msg.includes('not found') || msg.includes('model');
         if (isModelNotFound) {
           continue; // Try fallback model on same key first
@@ -110,16 +118,23 @@ function buildOfflineContractDemo(language = 'hi-IN', reason = 'offline_demo') {
 }
 
 function buildOfflineClaimDemo(grievanceText = '', language = 'hi-IN', reason = 'offline_demo') {
-  const cleanGrievance =
+  const cleanGrievance = (
     String(grievanceText || '').trim() ||
-    'Unpaid daily wages for 6 days of construction work despite completed attendance.';
+    'Unpaid daily wages for 6 days of construction work despite completed attendance'
+  ).replace(/[.।]+$/, '');
+  const amountMatch = cleanGrievance.match(/₹\s*([\d,]+)/) || cleanGrievance.match(/([\d,]+)\s*(?:रुपये|rs\.?|inr)/i);
+  const daysMatch = cleanGrievance.match(/(\d+)\s*(?:days?|दिन)/i);
+  const parsedAmount = amountMatch ? Number(amountMatch[1].replace(/,/g, '')) : 4200;
+  const parsedDays = daysMatch ? Number(daysMatch[1]) : 6;
+  const formattedAmount = parsedAmount.toLocaleString('en-IN');
+
   return {
     extracted_fields: {
       employer_name: 'Ramesh Verma (Contractor)',
       work_type: 'Construction Masonry',
       daily_wage_inr: 700,
-      days_unpaid: 6,
-      amount_disputed_inr: 4200,
+      days_unpaid: parsedDays,
+      amount_disputed_inr: parsedAmount,
       document_detected: 'Site Attendance & Wage Slip (Demo)',
       grievance_summary: cleanGrievance,
     },
@@ -131,7 +146,7 @@ function buildOfflineClaimDemo(grievanceText = '', language = 'hi-IN', reason = 
       '',
       'Respected Sir/Madam,',
       `I am an informal worker submitting a formal wage claim regarding: ${cleanGrievance}.`,
-      'As recorded in my timestamped verbal contract and attendance proof, Rs. 4,200 (6 days @ Rs. 700/day) remains unpaid.',
+      `As recorded in my timestamped verbal contract and attendance proof, Rs. ${formattedAmount} (${parsedDays} ${parsedDays === 1 ? 'day' : 'days'}) remains unpaid.`,
       'I kindly request prompt verification and recovery of my rightful earned wages.',
       '',
       'Yours faithfully,',
@@ -145,7 +160,7 @@ function buildOfflineClaimDemo(grievanceText = '', language = 'hi-IN', reason = 
       '',
       'महोदय,',
       `मैं एक असंगठित श्रमिक हूँ। मेरी समस्या: ${cleanGrievance}।`,
-      'मेरे दर्ज मौखिक करार और हाजिरी प्रमाण के अनुसार कुल 4,200 रुपये (6 दिन x 700 रुपये/दिन) की मजदूरी बकाया है।',
+      `मेरे दर्ज मौखिक करार और हाजिरी प्रमाण के अनुसार कुल ${formattedAmount} रुपये (${parsedDays} दिन) की मजदूरी बकाया है।`,
       'कृपया मेरी मेहनत की बकाया मजदूरी दिलाने की कृपा करें।',
     ].join('\n'),
     target_authority: 'Assistant Labour Commissioner (ALC) / Samadhan Portal (labour.gov.in)',

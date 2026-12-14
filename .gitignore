@@ -19,14 +19,16 @@ googleapi.env
 .vite/
 .cache/
 
-# Logs, OS & editor junk
+# Logs, OS, archives & editor junk
 logs/
 *.log
+*.zip
 npm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+.playwright-mcp/
 *.swp
 *.swo

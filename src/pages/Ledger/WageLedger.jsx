@@ -153,7 +153,7 @@ export default function WageLedger({ lang, contract, wageLogs = [], onAddLog, on
                 {L(
                   lang,
                   `${totals.days} दिन का हिसाब · ${inr(totals.promised)} का वादा, ${inr(totals.paid)} मिला।`,
-                  `${totals.days} days logged · ${inr(totals.promised)} promised, ${inr(totals.paid)} received.`
+                  `${totals.days} ${totals.days === 1 ? 'day' : 'days'} logged · ${inr(totals.promised)} promised, ${inr(totals.paid)} received.`
                 )}
               </p>
             </div>
@@ -175,7 +175,7 @@ export default function WageLedger({ lang, contract, wageLogs = [], onAddLog, on
         <StatTile
           label={L(lang, 'वादा', 'Promised')}
           value={inr(totals.promised)}
-          sub={`${totals.days} ${L(lang, 'दिन', 'days')}`}
+          sub={`${totals.days} ${L(lang, 'दिन', totals.days === 1 ? 'day' : 'days')}`}
           tone="saffron"
           icon={Wallet}
         />

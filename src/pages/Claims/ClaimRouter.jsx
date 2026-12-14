@@ -46,11 +46,12 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
 
   useEffect(() => {
     if (!pendingClaim?.amount) return;
+    const dayTextEn = pendingClaim.days === 1 ? '1 day' : `${pendingClaim.days || ''} days`;
     setGrievance(
       L(
         lang,
         `मेरी ${pendingClaim.days || ''} दिन की मजदूरी ${inr(pendingClaim.amount)} रुपये अभी तक नहीं मिली। ठेकेदार भुगतान नहीं कर रहा।`,
-        `My wages of ${inr(pendingClaim.amount)} for ${pendingClaim.days || ''} days have not been paid. The contractor is refusing to pay.`
+        `My wages of ${inr(pendingClaim.amount)} for ${dayTextEn} have not been paid. The contractor is refusing to pay.`
       )
     );
   }, [pendingClaim, lang]);
@@ -127,7 +128,7 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
         location: contract?.location || '',
         grievance_text: grievance,
         amount_disputed_inr:
-          result?.extracted_fields?.amount_disputed_inr ?? pendingClaim?.amount ?? 0,
+          pendingClaim?.amount ?? result?.extracted_fields?.amount_disputed_inr ?? 0,
         contract_client_id: contract?.client_id || null,
         contract_proof_hash: contract?.proof_hash || '',
         language: lang,
@@ -404,14 +405,18 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {Object.entries(claim.extracted_fields)
                   .slice(0, 6)
-                  .map(([key, value]) => (
-                    <span
-                      key={key}
-                      className="rounded-lg bg-ink/6 px-2 py-1 text-[10px] font-bold text-ink-soft"
-                    >
-                      {key.replace(/_/g, ' ')}: {String(value).slice(0, 24)}
-                    </span>
-                  ))}
+                  .map(([key, value]) => {
+                    const text = String(value ?? '');
+                    const display = text.length > 36 ? `${text.slice(0, 34)}…` : text;
+                    return (
+                      <span
+                        key={key}
+                        className="rounded-lg bg-ink/6 px-2 py-1 text-[10px] font-bold text-ink-soft"
+                      >
+                        {key.replace(/_/g, ' ')}: {display}
+                      </span>
+                    );
+                  })}
               </div>
             ) : null}
           </Card>
