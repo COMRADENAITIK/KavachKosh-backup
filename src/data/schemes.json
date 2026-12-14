@@ -1,193 +1,162 @@
 [
   {
     "id": "e-shram",
-    "name_en": "e-Shram (National Database of Unorganised Workers)",
-    "name_hi": "ई-श्रम (असंगठित श्रमिक राष्ट्रीय डेटाबेस)",
-    "category": "worker_registration_insurance",
+    "name_en": "e-Shram Portal",
+    "name_hi": "ई-श्रम पोर्टल",
+    "category": "Insurance",
     "eligibility": {
-      "age_min": 16,
-      "age_max": 59,
-      "max_monthly_income_inr": null,
-      "occupations": ["construction", "domestic", "agriculture", "gig", "vendor", "factory", "driver", "daily_wage", "any_unorganised"],
-      "requires_income_tax_non_payer": true,
-      "excludes_epfo_esic": true,
-      "summary_en": "Unorganised workers aged 16-59 years who are not EPFO/ESIC members and not income tax payers.",
-      "summary_hi": "16 से 59 वर्ष के असंगठित क्षेत्र के श्रमिक जो EPFO/ESIC के सदस्य और आयकर दाता नहीं हैं।"
+      "min_age": 16,
+      "max_age": 59,
+      "max_monthly_income_inr": 25000,
+      "worker_types": ["construction", "gig", "domestic", "general"]
     },
-    "benefit_summary_en": "Universal Account Number (UAN) e-Shram card, Rs 2 lakh accidental death/permanent disability cover via PMSBY linkage, and direct access to central/state welfare schemes.",
-    "benefit_summary_hi": "12 अंकों का ई-श्रम UAN कार्ड, दुर्घटना में मृत्यु या स्थायी विकलांगता पर 2 लाख रुपये का बीमा कवर और सरकारी योजनाओं का सीधा लाभ।",
-    "documents_needed": ["Aadhaar Card", "Aadhaar-linked Mobile Number", "Bank Account Passbook (IFSC)"],
-    "official_portal": "https://eshram.gov.in/"
+    "benefit_summary_en": "Free Universal Account Number (UAN) worker ID with ₹2 lakh accidental death and disability insurance.",
+    "benefit_summary_hi": "मुफ्त श्रमिक कार्ड और ₹2 लाख का दुर्घटना बीमा।",
+    "documents_needed": ["Aadhaar", "Bank Account", "Mobile"],
+    "official_portal": "https://eshram.gov.in"
   },
   {
     "id": "pm-sym",
-    "name_en": "PM-SYM (Pradhan Mantri Shram Yogi Maandhan)",
-    "name_hi": "प्रधानमंत्री श्रम योगी मानधन योजना (PM-SYM)",
-    "category": "pension",
+    "name_en": "PM Shram Yogi Maan-Dhan (PM-SYM)",
+    "name_hi": "प्रधानमंत्री श्रम योगी मानधन योजना",
+    "category": "Pension",
     "eligibility": {
-      "age_min": 18,
-      "age_max": 40,
+      "min_age": 18,
+      "max_age": 40,
       "max_monthly_income_inr": 15000,
-      "occupations": ["construction", "domestic", "vendor", "rickshaw", "agriculture", "ragpicker", "handloom", "leather", "daily_wage", "any_unorganised"],
-      "requires_income_tax_non_payer": true,
-      "excludes_epfo_esic": true,
-      "summary_en": "Unorganised workers aged 18-40 with monthly income up to Rs 15,000, not covered under NPS/ESIC/EPFO.",
-      "summary_hi": "18 से 40 वर्ष के असंगठित श्रमिक जिनकी मासिक आय 15,000 रुपये तक है और जो EPFO/ESIC/NPS में शामिल नहीं हैं।"
+      "worker_types": ["construction", "gig", "domestic", "street_vendor", "general"]
     },
-    "benefit_summary_en": "Guaranteed minimum monthly pension of Rs 3,000 after age 60, with matching 50% government contribution (Rs 55-200/month contribution depending on entry age).",
-    "benefit_summary_hi": "60 वर्ष की आयु के बाद कम से कम 3,000 रुपये प्रतिमाह पक्की पेंशन; आपके योगदान के बराबर सरकार भी 50% हिस्सा जमा करती है।",
-    "documents_needed": ["Aadhaar Card", "Savings Bank / Jan Dhan Account with IFSC", "e-Shram Card (helpful)"],
-    "official_portal": "https://maandhan.in/"
+    "benefit_summary_en": "Assured monthly pension of ₹3,000 after age 60 with matching government contribution.",
+    "benefit_summary_hi": "60 साल की उम्र के बाद हर महीने ₹3,000 की पक्की पेंशन।",
+    "documents_needed": ["Aadhaar", "Savings Bank Account", "Mobile"],
+    "official_portal": "https://maandhan.in"
   },
   {
-    "id": "ayushman-pmjay",
-    "name_en": "Ayushman Bharat - PM-JAY",
-    "name_hi": "आयुष्मान भारत - प्रधानमंत्री जन आरोग्य योजना (PM-JAY)",
-    "category": "health_insurance",
+    "id": "ayushman-bharat-pmjay",
+    "name_en": "Ayushman Bharat PM-JAY",
+    "name_hi": "आयुष्मान भारत प्रधानमंत्री जन आरोग्य योजना",
+    "category": "Healthcare",
     "eligibility": {
-      "age_min": 0,
-      "age_max": 120,
-      "max_monthly_income_inr": null,
-      "occupations": ["any_unorganised", "construction", "domestic", "agriculture", "vendor", "gig"],
-      "secc_or_eshram_or_senior_70": true,
-      "summary_en": "Economically vulnerable families listed in SECC-2011 / state ration card / e-Shram / BOCW categories, and all senior citizens aged 70+.",
-      "summary_hi": "गरीब व वंचित परिवार (राशन कार्ड / SECC सूची / ई-श्रम / BOCW श्रेणी) तथा 70 वर्ष से अधिक के सभी वरिष्ठ नागरिक।"
+      "min_age": 0,
+      "max_age": 100,
+      "max_monthly_income_inr": 20000,
+      "worker_types": ["construction", "gig", "domestic", "general"]
     },
-    "benefit_summary_en": "Cashless secondary and tertiary hospitalisation cover up to Rs 5 lakh per family per year across empanelled public and private hospitals.",
-    "benefit_summary_hi": "प्रति परिवार प्रति वर्ष 5 लाख रुपये तक का मुफ्त कैशलेस अस्पताल इलाज (सरकारी और सूचीबद्ध निजी अस्पतालों में)।",
-    "documents_needed": ["Aadhaar Card", "Ration Card / PM-JAY Family ID", "Registered Mobile Number"],
-    "official_portal": "https://beneficiary.nha.gov.in/"
+    "benefit_summary_en": "Free cashless hospital treatment up to ₹5 lakh per family per year at empanelled hospitals.",
+    "benefit_summary_hi": "परिवार के लिए हर साल ₹5 लाख तक का मुफ्त अस्पताल इलाज।",
+    "documents_needed": ["Aadhaar", "Ration Card", "Mobile"],
+    "official_portal": "https://pmjay.gov.in"
   },
   {
     "id": "bocw",
-    "name_en": "BOCW (Building and Other Construction Workers Welfare Board)",
+    "name_en": "Building & Other Construction Workers (BOCW) Board",
     "name_hi": "भवन एवं अन्य सन्निर्माण कर्मकार कल्याण बोर्ड (BOCW)",
-    "category": "construction_welfare",
+    "category": "Construction Welfare",
     "eligibility": {
-      "age_min": 18,
-      "age_max": 60,
-      "max_monthly_income_inr": null,
-      "occupations": ["construction", "mason", "carpenter", "plumber", "electrician", "painter", "welder", "helper"],
-      "min_work_days_last_12_months": 90,
-      "summary_en": "Construction workers (mason, helper, painter, electrician, plumber, carpenter) aged 18-60 who worked at least 90 days in the preceding 12 months.",
-      "summary_hi": "18 से 60 वर्ष के निर्माण श्रमिक (राजमिस्त्री, बेलदार, पेंटर, प्लंबर, बढ़ई, बिजली मिस्त्री) जिन्होंने पिछले 12 महीनों में कम से कम 90 दिन काम किया हो।"
+      "min_age": 18,
+      "max_age": 60,
+      "max_monthly_income_inr": 25000,
+      "worker_types": ["construction"]
     },
-    "benefit_summary_en": "State board benefits including maternity assistance, children's education scholarships, toolkits, housing/accident aid, disability pension, and funeral assistance.",
-    "benefit_summary_hi": "मातृत्व सहायता, बच्चों की छात्रवृत्ति, औजार खरीदने के लिए राशि, दुर्घटना/विकलांगता सहायता, पेंशन और विवाह/मृत्यु सहायता।",
-    "documents_needed": ["Aadhaar Card", "90-Day Work Certificate (Contractor/Union/Gram Panchayat)", "Bank Passbook", "Passport Photo"],
-    "official_portal": "https://labour.gov.in/building-and-other-construction-workers-welfare-board"
+    "benefit_summary_en": "Financial aid for safety tools, maternity, children's education scholarships, and housing for registered construction workers.",
+    "benefit_summary_hi": "निर्माण मजदूरों को औजार, बच्चों की पढ़ाई, मातृत्व और आवास के लिए आर्थिक मदद।",
+    "documents_needed": ["Aadhaar", "90-Day Work Certificate", "Bank Account", "Photo"],
+    "official_portal": "https://bocw.gov.in"
   },
   {
     "id": "mgnrega",
-    "name_en": "MGNREGA (Mahatma Gandhi National Rural Employment Guarantee Act)",
-    "name_hi": "मनरेगा (महात्मा गांधी राष्ट्रीय ग्रामीण रोजगार गारंटी योजना)",
-    "category": "employment_guarantee",
+    "name_en": "MGNREGA Guaranteed Rural Employment",
+    "name_hi": "मनरेगा (MGNREGA) रोजगार गारंटी योजना",
+    "category": "Employment",
     "eligibility": {
-      "age_min": 18,
-      "age_max": 120,
-      "max_monthly_income_inr": null,
-      "occupations": ["rural_unskilled", "agriculture", "construction", "daily_wage"],
-      "rural_household_required": true,
-      "summary_en": "Adult members (18+) of any rural household willing to do unskilled manual labour.",
-      "summary_hi": "ग्रामीण क्षेत्र के किसी भी परिवार के 18 वर्ष या उससे अधिक आयु के वयस्क सदस्य जो अकुशल शारीरिक श्रम करने को तैयार हैं।"
+      "min_age": 18,
+      "max_age": 100,
+      "max_monthly_income_inr": 15000,
+      "worker_types": ["construction", "agricultural", "general"]
     },
-    "benefit_summary_en": "Legal guarantee of at least 100 days of wage employment per rural household per financial year within 5 km of village, or unemployment allowance if work is not provided within 15 days.",
-    "benefit_summary_hi": "ग्रामीण परिवार को प्रति वर्ष कम से कम 100 दिन के रोजगार की कानूनी गारंटी; 15 दिन में काम न मिलने पर बेरोजगारी भत्ता।",
-    "documents_needed": ["Aadhaar Card", "Ration Card / Rural Residence Proof", "Bank or Post Office Account", "Job Card Application"],
-    "official_portal": "https://nrega.nic.in/"
+    "benefit_summary_en": "Legal guarantee of at least 100 days of paid unskilled manual work per year for rural households.",
+    "benefit_summary_hi": "ग्रामीण परिवारों को साल में कम से कम 100 दिन के पक्के रोजगार की गारंटी।",
+    "documents_needed": ["Aadhaar", "Job Card", "Bank Account"],
+    "official_portal": "https://nrega.nic.in"
   },
   {
     "id": "pmjjby",
-    "name_en": "PMJJBY (Pradhan Mantri Jeevan Jyoti Bima Yojana)",
-    "name_hi": "प्रधानमंत्री जीवन ज्योति बीमा योजना (PMJJBY)",
-    "category": "life_insurance",
+    "name_en": "PM Jeevan Jyoti Bima Yojana (PMJJBY)",
+    "name_hi": "प्रधानमंत्री जीवन ज्योति बीमा योजना",
+    "category": "Insurance",
     "eligibility": {
-      "age_min": 18,
-      "age_max": 50,
-      "max_monthly_income_inr": null,
-      "occupations": ["any_unorganised", "construction", "domestic", "agriculture", "gig", "vendor", "driver"],
-      "bank_account_required": true,
-      "summary_en": "Indian citizens aged 18-50 years having an active savings bank or post office account with auto-debit consent.",
-      "summary_hi": "18 से 50 वर्ष के कोई भी नागरिक जिनका बचत बैंक या डाकघर खाता है और ऑटो-डेबिट की सहमति देते हैं।"
+      "min_age": 18,
+      "max_age": 50,
+      "max_monthly_income_inr": 30000,
+      "worker_types": ["construction", "gig", "domestic", "general"]
     },
-    "benefit_summary_en": "Rs 2 lakh term life insurance cover for death due to any reason at an annual premium of Rs 436 (renewable yearly up to age 55).",
-    "benefit_summary_hi": "केवल 436 रुपये सालाना प्रीमियम में किसी भी कारण से मृत्यु होने पर परिवार को 2 लाख रुपये का जीवन बीमा कवर।",
-    "documents_needed": ["Aadhaar Card", "Savings Bank / Post Office Account", "Nominee Details"],
-    "official_portal": "https://jansuraksha.gov.in/"
+    "benefit_summary_en": "₹2 lakh life insurance cover for death due to any reason at an annual premium of ₹436.",
+    "benefit_summary_hi": "सिर्फ ₹436 सालाना पर ₹2 लाख का जीवन बीमा।",
+    "documents_needed": ["Aadhaar", "Bank Account", "Mobile"],
+    "official_portal": "https://jansuraksha.gov.in"
   },
   {
     "id": "pmsby",
-    "name_en": "PMSBY (Pradhan Mantri Suraksha Bima Yojana)",
-    "name_hi": "प्रधानमंत्री सुरक्षा बीमा योजना (PMSBY)",
-    "category": "accident_insurance",
+    "name_en": "PM Suraksha Bima Yojana (PMSBY)",
+    "name_hi": "प्रधानमंत्री सुरक्षा बीमा योजना",
+    "category": "Insurance",
     "eligibility": {
-      "age_min": 18,
-      "age_max": 70,
-      "max_monthly_income_inr": null,
-      "occupations": ["any_unorganised", "construction", "domestic", "agriculture", "gig", "vendor", "driver", "factory"],
-      "bank_account_required": true,
-      "summary_en": "Indian citizens aged 18-70 years having a savings bank or post office account.",
-      "summary_hi": "18 से 70 वर्ष के नागरिक जिनका बचत बैंक या डाकघर खाता है।"
+      "min_age": 18,
+      "max_age": 70,
+      "max_monthly_income_inr": 30000,
+      "worker_types": ["construction", "gig", "domestic", "general"]
     },
-    "benefit_summary_en": "Rs 2 lakh cover for accidental death or full permanent disability, and Rs 1 lakh for partial permanent disability at just Rs 20 per year.",
-    "benefit_summary_hi": "सिर्फ 20 रुपये सालाना प्रीमियम में दुर्घटना से मृत्यु या पूर्ण विकलांगता पर 2 लाख रुपये और आंशिक विकलांगता पर 1 लाख रुपये का बीमा।",
-    "documents_needed": ["Aadhaar Card", "Savings Bank / Post Office Account", "Nominee Details"],
-    "official_portal": "https://jansuraksha.gov.in/"
+    "benefit_summary_en": "₹2 lakh accidental death and full disability insurance cover for just ₹20 per year.",
+    "benefit_summary_hi": "सिर्फ ₹20 सालाना में ₹2 लाख का दुर्घटना बीमा।",
+    "documents_needed": ["Aadhaar", "Bank Account", "Mobile"],
+    "official_portal": "https://jansuraksha.gov.in"
   },
   {
     "id": "onorc",
-    "name_en": "ONORC (One Nation One Ration Card)",
-    "name_hi": "वन नेशन वन राशन कार्ड (ONORC)",
-    "category": "food_security",
+    "name_en": "One Nation One Ration Card (ONORC)",
+    "name_hi": "वन नेशन वन राशन कार्ड योजना",
+    "category": "Food Security",
     "eligibility": {
-      "age_min": 0,
-      "age_max": 120,
-      "max_monthly_income_inr": null,
-      "occupations": ["migrant", "construction", "domestic", "gig", "factory", "daily_wage", "any_unorganised"],
-      "nfsa_ration_card_required": true,
-      "summary_en": "Migrant workers and families holding an Aadhaar-seeded NFSA ration card (AAY or PHH) from any state.",
-      "summary_hi": "प्रवासी श्रमिक और परिवार जिनके पास किसी भी राज्य का आधार से जुड़ा NFSA राशन कार्ड है।"
+      "min_age": 18,
+      "max_age": 100,
+      "max_monthly_income_inr": 20000,
+      "worker_types": ["construction", "gig", "domestic", "migrant", "general"]
     },
-    "benefit_summary_en": "Allows migrant workers to lift their entitled subsidised food grains (wheat/rice) from any Fair Price Shop across India using biometric/Aadhaar authentication, even while family members collect their share back home.",
-    "benefit_summary_hi": "प्रवासी मजदूर देश के किसी भी राज्य की राशन दुकान से अंगूठा लगाकर अपना सस्ता अनाज ले सकते हैं, भले ही परिवार गाँव में रहे।",
-    "documents_needed": ["NFSA Ration Card Number", "Aadhaar Card (for e-KYC/biometric authentication)"],
-    "official_portal": "https://nfsa.gov.in/"
+    "benefit_summary_en": "Allows migrant workers to collect subsidized food grains from any ration shop anywhere in India using biometric authentication.",
+    "benefit_summary_hi": "प्रवासी मजदूर देश के किसी भी राशन की दुकान से अपना सस्ता राशन ले सकते हैं।",
+    "documents_needed": ["Aadhaar", "Ration Card"],
+    "official_portal": "https://impds.nic.in"
   },
   {
     "id": "pm-svanidhi",
-    "name_en": "PM SVANidhi (PM Street Vendor's AtmaNirbhar Nidhi)",
-    "name_hi": "पीएम स्वनिधि (रेहड़ी-पटरी विक्रेता आत्मनिर्भर निधि)",
-    "category": "microcredit_livelihood",
+    "name_en": "PM SVANidhi Street Vendor Micro-Credit",
+    "name_hi": "पीएम स्वनिधि योजना (रेहड़ी-पटरी ऋण)",
+    "category": "Micro-Credit",
     "eligibility": {
-      "age_min": 18,
-      "age_max": 65,
-      "max_monthly_income_inr": null,
-      "occupations": ["vendor", "hawker", "street_vendor", "tea_stall", "cobbler", "barber"],
-      "urban_or_periurban_vendor": true,
-      "summary_en": "Street vendors, hawkers, and roadside stall operators working in urban or peri-urban areas with ULB Certificate of Vending / Letter of Recommendation.",
-      "summary_hi": "शहरी या अर्ध-शहरी क्षेत्रों में रेहड़ी, ठेला, पटरी या छोटी दुकान चलाने वाले विक्रेता।"
+      "min_age": 18,
+      "max_age": 65,
+      "max_monthly_income_inr": 25000,
+      "worker_types": ["street_vendor", "gig", "general"]
     },
-    "benefit_summary_en": "Collateral-free working capital micro-loans in progressive tranches (Rs 10,000 -> Rs 20,000 -> Rs 50,000) with 7% interest subsidy and up to Rs 1,200/year digital cashback.",
-    "benefit_summary_hi": "बिना गारंटी के 10,000, फिर 20,000 और 50,000 रुपये तक का कार्यशील पूंजी ऋण, 7% ब्याज सब्सिडी और डिजिटल भुगतान पर कैशबैक।",
-    "documents_needed": ["Aadhaar Card", "Bank Account", "Certificate of Vending / Letter of Recommendation (ULB/TVC)"],
-    "official_portal": "https://pmsvanidhi.mohua.gov.in/"
+    "benefit_summary_en": "Collateral-free working capital loans starting at ₹10,000 (up to ₹50,000) with 7% interest subsidy for street vendors.",
+    "benefit_summary_hi": "रेहड़ी-पटरी वालों को बिना गारंटी ₹10,000 से ₹50,000 तक का सस्ता कर्ज।",
+    "documents_needed": ["Aadhaar", "Vending Certificate / ULB Letter", "Bank Account", "Mobile"],
+    "official_portal": "https://pmsvanidhi.mohua.gov.in"
   },
   {
     "id": "state-labour-welfare-board",
-    "name_en": "State Labour Welfare Board Benefits",
-    "name_hi": "राज्य श्रम कल्याण बोर्ड योजनाएं (Labour Welfare Board)",
-    "category": "state_labour_welfare",
+    "name_en": "State Labour Welfare Board Schemes",
+    "name_hi": "राज्य श्रम कल्याण बोर्ड योजनाएं",
+    "category": "State Welfare",
     "eligibility": {
-      "age_min": 18,
-      "age_max": 60,
+      "min_age": 18,
+      "max_age": 60,
       "max_monthly_income_inr": 25000,
-      "occupations": ["factory", "shop_worker", "driver", "security", "domestic", "gig", "construction", "daily_wage"],
-      "summary_en": "Workers employed in factories, shops, commercial establishments, transport, or unorganised state-notified sectors registered with their State Labour Department.",
-      "summary_hi": "कारखानों, दुकानों, परिवहन, सुरक्षा या राज्य श्रम विभाग में पंजीकृत श्रमिक और उनके परिवार।"
+      "worker_types": ["construction", "domestic", "gig", "factory", "general"]
     },
-    "benefit_summary_en": "State-funded scholarships for workers' children, marriage/maternity grants, medical reimbursement, bicycle/sewing machine/toolkit subsidies, and natural/accidental death relief.",
-    "benefit_summary_hi": "बच्चों की पढ़ाई के लिए छात्रवृत्ति, बेटी विवाह सहायता, मातृत्व लाभ, चिकित्सा सहायता, साइकिल/सिलाई मशीन/टूलकिट अनुदान और मृत्यु सहायता।",
-    "documents_needed": ["Aadhaar Card", "Employer / Union Work Certificate or e-Shram Card", "Bank Passbook", "Residence Proof"],
-    "official_portal": "https://labour.gov.in/"
+    "benefit_summary_en": "State-level cash grants for worker medical aid, marriage assistance, bicycle/tool subsidies, and funeral expenses.",
+    "benefit_summary_hi": "मजदूरों को इलाज, बेटी की शादी, साइकिल और औजार के लिए राज्य सरकार की आर्थिक सहायता।",
+    "documents_needed": ["Aadhaar", "Labour Registration Card", "Bank Account"],
+    "official_portal": "https://labour.gov.in"
   }
 ]
