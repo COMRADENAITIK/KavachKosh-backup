@@ -1,0 +1,12 @@
+• Informal labor wage theft and welfare leakage: Hundreds of millions of migrant and gig workers lose rightful wages, insurance, or government subsidies due to complex paperwork, literacy barriers, and unrecorded verbal contracts, yet open verification tools and simplified claim-routing systems are barely studied.
+
+Solution:
+1. Paperwork: A local application, that stores data in a cloud or internal storage. Give the documents to the concerned authorities and let them write it for the ones who can't.
+
+2. Rightful Wages: The wages that are given offline are to be regulated by the application, i.e., every wage is recorded properly, thumb prints can be taken for clarification. Try to switch to online wages as the growing population has shifted to online modes and smartphone use. The app will be connected to their banks in the later run.
+
+3. The Government subsidies: Now, the governments fund can be managed according to the point (2).
+
+4. Literacy Barriers: The registration will be done with the mobile number, (select language) he will be prompted or be spoken with in the first impression. Then, all the legal processes can be done with just a pin or fingerprint scanning. It will be verified using 2FA.
+
+5. Unrecorded Verbal Contracts: The verbal contacts are to be made in front of the device or nearby with the allow microphone option allowed, so every verbal commitment can be recorded. So, when a labor reaches the site of work, first he/she should ask for the verbal commitment to be recorded in their presence, and if not possible to do with individuals, it should be done with the mass but with the device being a compulsory candidate.			
