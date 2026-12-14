@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+
+# Environment & secret files
+.env
+.env.*
+!.env.example
+*.env
+googleapi.env
+
+# Vite & cache
+.vite/
+.cache/
+
+# Logs, OS & editor junk
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

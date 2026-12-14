@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1e3a5f;
+  --color-ink-deep: #16293f;
+  --color-ink-soft: #3f5b7d;
+  --color-saffron: #d97706;
+  --color-saffron-deep: #b45309;
+  --color-saffron-tint: #fdf1dc;
+  --color-proof: #059669;
+  --color-proof-tint: #e7f6f0;
+  --color-alert: #dc2626;
+  --color-alert-tint: #fdecec;
+  --color-canvas: #f8fafc;
+  --color-line: #e2e8f0;
+
+  --font-sans: "Segoe UI", "Noto Sans Devanagari", "Nirmala UI", system-ui,
+    -apple-system, "Helvetica Neue", sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgba(30, 58, 95, 0.06),
+    0 10px 26px -16px rgba(30, 58, 95, 0.28);
+  --shadow-phone: 0 24px 70px -30px rgba(22, 41, 63, 0.55);
+  --shadow-lift: 0 18px 34px -18px rgba(217, 119, 6, 0.65);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: #e7edf4;
+    background-image: radial-gradient(
+        1100px 520px at 50% -12%,
+        #f6f9fc 0%,
+        #e7edf4 46%,
+        #dce5ef 100%
+      ),
+      linear-gradient(90deg, rgba(30, 58, 95, 0.05) 1px, transparent 1px);
+    background-size: auto, 26px 26px;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-saffron);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes kk-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+@keyframes kk-bar {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes kk-sheet-up {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes kk-fade-up {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes kk-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes kk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.kk-ring::before,
+.kk-ring::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: 9999px;
+  border: 3px solid rgba(220, 38, 38, 0.55);
+  animation: kk-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.kk-ring::after {
+  animation-delay: 1.2s;
+}
+
+.kk-bar {
+  transform-origin: center bottom;
+  animation: kk-bar 1.05s ease-in-out infinite;
+}
+
+.kk-sheet {
+  animation: kk-sheet-up 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kk-fade {
+  animation: kk-fade-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kk-skeleton {
+  background-image: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.65) 25%,
+    rgba(248, 250, 252, 0.95) 50%,
+    rgba(226, 232, 240, 0.65) 75%
+  );
+  background-size: 200% 100%;
+  animation: kk-shimmer 1.4s linear infinite;
+}
+
+.kk-spin {
+  animation: kk-spin 0.9s linear infinite;
+}
+
+/* ---------- Utility ---------- */
+
+.kk-tap {
+  transition: transform 0.14s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.kk-tap:active {
+  transform: scale(0.975);
+}
+
+.kk-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.kk-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.kk-safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+
+.kk-phone-frame {
+  box-shadow: var(--shadow-phone);
+}
+
+.kk-mono {
+  font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace;
+  letter-spacing: 0.02em;
+}
+
+.kk-hairline {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgba(30, 58, 95, 0.14) 12%,
+    rgba(30, 58, 95, 0.14) 88%,
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-ring::before,
+  .kk-ring::after,
+  .kk-bar,
+  .kk-skeleton,
+  .kk-sheet,
+  .kk-fade,
+  .kk-spin {
+    animation: none !important;
+  }
+}
