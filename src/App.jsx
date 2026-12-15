@@ -6,7 +6,9 @@ import ContractRecorder from './pages/ContractRecorder';
 import WageLedger from './pages/Ledger/WageLedger';
 import ClaimRouter from './pages/Claims/ClaimRouter';
 import SubsidyMatcher from './pages/Subsidies/SubsidyMatcher';
-import { getContractsLocal, getWageLogsLocal } from './db/localStore';
+import { clearAllLocalData, getContractsLocal, getWageLogsLocal } from './db/localStore';
+import { speak } from './hooks/useVoice';
+import { L } from './components/lib/i18n';
 
 const LANG_KEY = 'kavachkosh.lang';
 const WORKER_KEY = 'kavachkosh.worker';
@@ -28,6 +30,12 @@ function writeStored(key, value) {
   }
 }
 
+function sanitizeWorkerProfile(profile) {
+  if (!profile || typeof profile !== 'object') return null;
+  const { pin: _discardedPlaintextPin, ...safeProfile } = profile;
+  return safeProfile;
+}
+
 /**
  * KavachKosh shell: a phone-width column that survives both a 6" exhibition
  * handset and a 15" laptop, holding the language + contract state every screen
@@ -39,7 +47,8 @@ export default function App() {
     const raw = readStored(WORKER_KEY);
     if (!raw) return null;
     try {
-      return JSON.parse(raw);
+      const parsed = sanitizeWorkerProfile(JSON.parse(raw));
+      return parsed;
     } catch {
       return null;
     }
@@ -78,12 +87,33 @@ export default function App() {
 
   const handleAuthed = useCallback(
     (profile) => {
-      setWorker(profile);
-      writeStored(WORKER_KEY, JSON.stringify(profile));
-      if (profile?.preferred_language) changeLang(profile.preferred_language);
+      const safe = sanitizeWorkerProfile(profile);
+      setWorker(safe);
+      writeStored(WORKER_KEY, JSON.stringify(safe));
+      if (safe?.preferred_language) changeLang(safe.preferred_language);
     },
     [changeLang]
   );
+
+  const handleUpdateWorker = useCallback((nextProfile) => {
+    const safe = sanitizeWorkerProfile(nextProfile);
+    setWorker(safe);
+    writeStored(WORKER_KEY, JSON.stringify(safe));
+  }, []);
+
+  const handleDeleteAllData = useCallback(async () => {
+    await clearAllLocalData();
+    speak(
+      L(lang, 'आपका सारा डेटा हटा दिया गया है।', 'All your local data has been deleted.'),
+      lang
+    );
+    setWorker(null);
+    setContract(null);
+    setWageLogs([]);
+    setPendingClaim(null);
+    setAiMode('demo');
+    setTab('record');
+  }, [lang]);
 
   const handleAddLog = useCallback((entry) => {
     const clientId =
@@ -110,8 +140,10 @@ export default function App() {
         <WageLedger
           lang={lang}
           contract={contract}
+          worker={worker}
           wageLogs={wageLogs}
           onAddLog={handleAddLog}
+          onUpdateWorker={handleUpdateWorker}
           onFileClaim={openClaim}
           onGoRecord={() => setTab('record')}
         />
@@ -147,20 +179,26 @@ export default function App() {
         onGoLedger={() => setTab('ledger')}
       />
     );
-  }, [tab, lang, contract, wageLogs, worker, pendingClaim, handleAddLog, openClaim]);
+  }, [tab, lang, contract, wageLogs, worker, pendingClaim, handleAddLog, handleUpdateWorker, openClaim]);
 
   if (!worker) {
     return (
-      <div className="mx-auto min-h-screen w-full max-w-md bg-canvas kk-phone-frame">
+      <div className="mx-auto min-h-screen w-full max-w-md overflow-x-hidden bg-canvas kk-phone-frame">
         <OnboardingAuth lang={lang} setLang={changeLang} onAuthed={handleAuthed} />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-canvas kk-phone-frame">
-      <Header lang={lang} onToggleLang={toggleLang} aiMode={aiMode} worker={worker} />
-      <main className="min-h-0 flex-1">{page}</main>
+    <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-x-hidden bg-canvas kk-phone-frame">
+      <Header
+        lang={lang}
+        onToggleLang={toggleLang}
+        aiMode={aiMode}
+        worker={worker}
+        onDeleteAllData={handleDeleteAllData}
+      />
+      <main className="min-w-0 flex-1">{page}</main>
       <BottomNav tab={tab} onChange={setTab} lang={lang} alertCount={shortfall > 0 ? 1 : 0} />
     </div>
   );

@@ -30,5 +30,6 @@ desktop.ini
 .vscode/
 .idea/
 .playwright-mcp/
+screenshots/
 *.swp
 *.swo

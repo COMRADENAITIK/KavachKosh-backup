@@ -13,6 +13,7 @@ import PinPad from '../../components/PinPad';
 import { Button, Card, Pill } from '../../components/ui';
 import { useVoice } from '../../hooks/useVoice';
 import { L } from '../../components/lib/i18n';
+import { generatePinSalt, hashPin } from '../../services/cryptoProof';
 
 const DEMO_OTP = '1234';
 const DEMO_PHONE = '9876543210';
@@ -86,14 +87,35 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
     setScreen('otp');
   };
 
-  const submitOtp = () => {
+  const submitOtp = async () => {
     if (otp !== DEMO_OTP) {
       setNotice(L(lang, 'गलत ओटीपी। डेमो ओटीपी 1234 है।', 'Wrong OTP. The demo OTP is 1234.'));
       return;
     }
+    setBusy(true);
     setNotice('');
-    speak(L(lang, 'खाता खुल गया।', 'Account unlocked.'), lang);
-    onAuthed?.({ phone, preferred_language: lang, name: '' });
+    try {
+      const salt = generatePinSalt();
+      const pinHash = await hashPin(pin, salt);
+      speak(L(lang, 'खाता खुल गया।', 'Account unlocked.'), lang);
+      onAuthed?.({
+        phone,
+        preferred_language: lang,
+        name: '',
+        pin_hash: pinHash,
+        pin_salt: salt,
+      });
+    } catch {
+      setNotice(
+        L(
+          lang,
+          'पिन सुरक्षित करने में समस्या आई। फिर से कोशिश करें।',
+          'Could not secure your PIN. Please try again.'
+        )
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   const tryFingerprint = async () => {

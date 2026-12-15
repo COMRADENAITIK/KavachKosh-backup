@@ -361,15 +361,15 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-card bg-alert-tint p-3 ring-1 ring-alert/25">
+            <div className="min-w-0 rounded-card bg-alert-tint p-3 ring-1 ring-alert/25">
               <div className="text-[10px] font-black uppercase tracking-wide text-alert">
                 {L(lang, 'दावा राशि', 'Claim amount')}
               </div>
-              <div className="mt-0.5 text-2xl font-black tabular-nums text-red-800">
+              <div className="mt-0.5 truncate text-2xl font-black tabular-nums text-red-800">
                 {inr(claim.amount_disputed_inr)}
               </div>
             </div>
-            <div className="rounded-card bg-canvas p-3 ring-1 ring-line">
+            <div className="min-w-0 rounded-card bg-canvas p-3 ring-1 ring-line">
               <div className="text-[10px] font-black uppercase tracking-wide text-ink-soft">
                 {L(lang, 'ठेकेदार', 'Employer')}
               </div>
@@ -398,7 +398,7 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
                 ]}
               />
             </div>
-            <pre className="kk-mono mt-2 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-2xl bg-canvas p-3 text-[11.5px] font-medium leading-relaxed text-ink ring-1 ring-line">
+            <pre className="kk-mono mt-2 max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-canvas p-3 text-[11.5px] font-medium leading-relaxed text-ink ring-1 ring-line">
 {activeLetter || L(lang, 'पत्र तैयार नहीं हुआ।', 'No letter was generated.')}
             </pre>
             {claim.extracted_fields ? (

@@ -18,17 +18,29 @@ import SpeakerButton from '../../components/SpeakerButton';
 import { Button, Card, Pill, SectionHeading, Segmented, Sheet, StatTile } from '../../components/ui';
 import { inr, L, shortDate } from '../../components/lib/i18n';
 import { saveWageLogLocal } from '../../db/localStore';
+import { generatePinSalt, hashPin, verifyPin } from '../../services/cryptoProof';
 
 /**
  * Daily wage ledger: what was promised, what actually reached the worker's
  * hand, and — when those two numbers disagree — a loud, one-tap claim.
  */
-export default function WageLedger({ lang, contract, wageLogs = [], onAddLog, onFileClaim, onGoRecord }) {
+export default function WageLedger({
+  lang,
+  contract,
+  worker,
+  wageLogs = [],
+  onAddLog,
+  onUpdateWorker,
+  onFileClaim,
+  onGoRecord,
+}) {
   const expectedPerDay = Number(contract?.daily_wage_inr || 0);
   const [amount, setAmount] = useState('');
   const [mode, setMode] = useState('cash');
   const [pinOpen, setPinOpen] = useState(false);
   const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [verifying, setVerifying] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const totals = useMemo(() => {
@@ -52,34 +64,60 @@ export default function WageLedger({ lang, contract, wageLogs = [], onAddLog, on
   const openPin = () => {
     if (!amount || Number(amount) <= 0) return;
     setPin('');
+    setPinError('');
     setPinOpen(true);
   };
 
   const confirmPayment = async () => {
-    if (pin.length !== 4) return;
-    const entry = {
-      contract_client_id: contract?.client_id || null,
-      work_date: new Date().toISOString().slice(0, 10),
-      hours_worked: 8,
-      expected_wage_inr: expectedPerDay,
-      paid_wage_inr: Number(amount),
-      payment_mode: mode,
-      notes: '',
-      pin_confirmed: true,
-    };
-
+    if (pin.length !== 4 || verifying) return;
+    setVerifying(true);
+    setPinError('');
     try {
-      await saveWageLogLocal(entry);
-    } catch {
-      /* the ledger still works in memory when IndexedDB is blocked */
-    }
+      if (worker?.pin_hash) {
+        const ok = await verifyPin(pin, worker.pin_hash, worker.pin_salt || '');
+        if (!ok) {
+          setPinError(
+            L(
+              lang,
+              'गलत पिन। लॉगिन के समय चुना गया 4 अंकों का पिन डालें।',
+              'Incorrect PIN. Enter the 4-digit PIN you set at login.'
+            )
+          );
+          setPin('');
+          return;
+        }
+      } else if (worker && onUpdateWorker) {
+        const salt = generatePinSalt();
+        const pinHash = await hashPin(pin, salt);
+        onUpdateWorker({ ...worker, pin_hash: pinHash, pin_salt: salt });
+      }
 
-    onAddLog?.(entry);
-    setPinOpen(false);
-    setPin('');
-    setAmount('');
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2200);
+      const entry = {
+        contract_client_id: contract?.client_id || null,
+        work_date: new Date().toISOString().slice(0, 10),
+        hours_worked: 8,
+        expected_wage_inr: expectedPerDay,
+        paid_wage_inr: Number(amount),
+        payment_mode: mode,
+        notes: '',
+        pin_confirmed: true,
+      };
+
+      try {
+        await saveWageLogLocal(entry);
+      } catch {
+        /* the ledger still works in memory when IndexedDB is blocked */
+      }
+
+      onAddLog?.(entry);
+      setPinOpen(false);
+      setPin('');
+      setAmount('');
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2200);
+    } finally {
+      setVerifying(false);
+    }
   };
 
   if (!contract) {
@@ -346,10 +384,29 @@ export default function WageLedger({ lang, contract, wageLogs = [], onAddLog, on
           </div>
         </div>
         <div className="mt-3">
-          <PinPad value={pin} onChange={setPin} lang={lang} />
+          <PinPad
+            value={pin}
+            onChange={(next) => {
+              setPin(next);
+              setPinError('');
+            }}
+            lang={lang}
+            disabled={verifying}
+          />
         </div>
+        {pinError ? (
+          <p className="mt-3 rounded-xl bg-alert-tint px-3 py-2 text-[12.5px] font-bold text-alert">
+            {pinError}
+          </p>
+        ) : null}
         <div className="mt-3">
-          <Button tone="emerald" icon={Check} onClick={confirmPayment} disabled={pin.length !== 4}>
+          <Button
+            tone="emerald"
+            icon={Check}
+            onClick={confirmPayment}
+            loading={verifying}
+            disabled={pin.length !== 4 || verifying}
+          >
             {L(lang, 'हिसाब में जोड़ें', 'Add to ledger')}
           </Button>
         </div>

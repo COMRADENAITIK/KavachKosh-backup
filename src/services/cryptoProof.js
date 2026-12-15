@@ -76,3 +76,69 @@ export async function generateContractHash(
   const digestBytes = new Uint8Array(digestBuffer);
   return Array.from(digestBytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+
+/**
+ * Generates a random 16-byte hex salt for per-worker PIN hashing.
+ * @returns {string}
+ */
+export function generatePinSalt() {
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi?.getRandomValues) {
+    const bytes = new Uint8Array(16);
+    cryptoApi.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 10)}`;
+}
+
+/**
+ * Hashes a worker's 4-digit PIN using browser Web Crypto SHA-256 with a salt
+ * so plaintext PINs are never stored in localStorage or IndexedDB.
+ *
+ * @param {string|number} pin
+ * @param {string} [salt=""]
+ * @returns {Promise<string>} 64-character lowercase SHA-256 hex digest
+ */
+export async function hashPin(pin, salt = '') {
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi?.subtle) {
+    throw new Error('Web Crypto SubtleCrypto API is unavailable in this environment.');
+  }
+
+  const normalizedPin = String(pin ?? '').trim();
+  if (!/^\d{4,8}$/.test(normalizedPin)) {
+    throw new Error('PIN must be 4 to 8 digits.');
+  }
+
+  const payload = `KAVACHKOSH_PIN_V1|${String(salt ?? '')}|${normalizedPin}`;
+  const bytes = new TextEncoder().encode(payload);
+  const digestBuffer = await cryptoApi.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digestBuffer), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Verifies a candidate PIN against a stored SHA-256 hash using constant-time comparison.
+ *
+ * @param {string|number} pin
+ * @param {string} expectedHash
+ * @param {string} [salt=""]
+ * @returns {Promise<boolean>}
+ */
+export async function verifyPin(pin, expectedHash, salt = '') {
+  if (!expectedHash || typeof expectedHash !== 'string') {
+    return false;
+  }
+  try {
+    const candidateHash = await hashPin(pin, salt);
+    if (candidateHash.length !== expectedHash.length) {
+      return false;
+    }
+    let diff = 0;
+    for (let i = 0; i < candidateHash.length; i += 1) {
+      diff |= candidateHash.charCodeAt(i) ^ expectedHash.charCodeAt(i);
+    }
+    return diff === 0;
+  } catch {
+    return false;
+  }
+}

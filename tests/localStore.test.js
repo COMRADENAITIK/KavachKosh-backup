@@ -10,6 +10,7 @@ import {
   getUnsyncedRecords,
   markRecordSynced,
   clearLocalStore,
+  clearAllLocalData,
 } from '../src/db/localStore.js';
 
 describe('localStore IndexedDB offline wrapper', () => {
@@ -69,5 +70,48 @@ describe('localStore IndexedDB offline wrapper', () => {
     const allContracts = await getContractsLocal();
     expect(allContracts[0].synced).toBe(true);
     expect(allContracts[0].remote_id).toBe('remote-uuid-1');
+  });
+
+  it('wipes IndexedDB stores and kavachkosh.* localStorage session state on clearAllLocalData', async () => {
+    await saveContractLocal({ employer_name: 'Ramesh', work_type: 'Mason', daily_wage_inr: 700, proof_hash: 'h1' });
+    await saveWageLogLocal({ expected_wage_inr: 700, paid_wage_inr: 500 });
+    await saveClaimLocal({ target_authority: 'ALC', amount_disputed_inr: 200 });
+
+    const store = new Map();
+    const fakeStorage = {
+      get length() {
+        return store.size;
+      },
+      key(idx) {
+        return Array.from(store.keys())[idx] ?? null;
+      },
+      getItem(k) {
+        return store.has(k) ? store.get(k) : null;
+      },
+      setItem(k, v) {
+        store.set(k, String(v));
+      },
+      removeItem(k) {
+        store.delete(k);
+      },
+    };
+    fakeStorage.setItem('kavachkosh.worker', JSON.stringify({ phone: '9876543210', pin_hash: 'abc' }));
+    fakeStorage.setItem('kavachkosh.lang', 'hi-IN');
+    fakeStorage.setItem('unrelated.key', 'keep-me');
+
+    const prevStorage = globalThis.localStorage;
+    Object.defineProperty(globalThis, 'localStorage', { value: fakeStorage, configurable: true });
+    try {
+      await clearAllLocalData();
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', { value: prevStorage, configurable: true });
+    }
+
+    expect(await getContractsLocal()).toHaveLength(0);
+    expect(await getWageLogsLocal()).toHaveLength(0);
+    expect(await getClaimsLocal()).toHaveLength(0);
+    expect(fakeStorage.getItem('kavachkosh.worker')).toBeNull();
+    expect(fakeStorage.getItem('kavachkosh.lang')).toBeNull();
+    expect(fakeStorage.getItem('unrelated.key')).toBe('keep-me');
   });
 });

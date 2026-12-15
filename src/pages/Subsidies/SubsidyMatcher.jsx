@@ -263,16 +263,16 @@ export default function SubsidyMatcher({ lang, contract, worker, onAiMode }) {
               <SpeakerButton lang={lang} text={summaryText} tone="light" />
             </div>
             <div className="mt-3 flex gap-2">
-              <div className="flex-1 rounded-xl bg-white/10 px-3 py-2">
-                <div className="text-[10px] font-bold uppercase text-white/55">
+              <div className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2">
+                <div className="text-[10px] font-bold uppercase text-white/70">
                   {L(lang, 'सबसे ज़रूरी', 'Top pick')}
                 </div>
                 <div className="mt-0.5 truncate text-[12px] font-extrabold">
                   {L(lang, results.list[0]?.name_hi, results.list[0]?.name_en)}
                 </div>
               </div>
-              <div className="flex-1 rounded-xl bg-white/10 px-3 py-2">
-                <div className="text-[10px] font-bold uppercase text-white/55">
+              <div className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2">
+                <div className="text-[10px] font-bold uppercase text-white/70">
                   {L(lang, 'मिलने की संभावना', 'Best match')}
                 </div>
                 <div className="mt-0.5 text-[12px] font-extrabold text-saffron">
@@ -360,7 +360,7 @@ export default function SubsidyMatcher({ lang, contract, worker, onAiMode }) {
                       target="_blank"
                       rel="noreferrer"
                       aria-label={L(lang, 'सरकारी पोर्टल खोलें', 'Open official portal')}
-                      className="kk-tap inline-flex min-h-12 w-12 items-center justify-center rounded-2xl bg-white text-ink-soft ring-1 ring-line"
+                      className="kk-tap inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-ink-soft ring-1 ring-line"
                     >
                       <ExternalLink size={17} strokeWidth={2.5} />
                     </a>

@@ -4,9 +4,10 @@ import { L } from './lib/i18n';
 
 /** White surface, soft civic-tech shadow, generous internal padding. */
 export function Card({ className = '', children, as: Tag = 'section', ...rest }) {
+  const hasCustomBg = /\bbg-/.test(className);
   return (
     <Tag
-      className={`rounded-card bg-white p-4 shadow-card ring-1 ring-line/70 ${className}`}
+      className={`rounded-card ${hasCustomBg ? '' : 'bg-white'} p-4 shadow-card ring-1 ring-line/70 ${className}`}
       {...rest}
     >
       {children}
@@ -63,7 +64,7 @@ const PILL_TONES = {
 export function Pill({ tone = 'neutral', className = '', children }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${PILL_TONES[tone]} ${className}`}
+      className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${PILL_TONES[tone]} ${className}`}
     >
       {children}
     </span>
@@ -98,15 +99,15 @@ export function StatTile({ label, value, sub, tone = 'indigo', icon: Icon, class
     crimson: 'bg-alert-tint ring-alert/25 text-red-800',
   };
   return (
-    <div className={`rounded-card p-3.5 ring-1 ${tones[tone]} ${className}`}>
-      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide opacity-75">
-        {Icon ? <Icon size={13} strokeWidth={2.6} /> : null}
+    <div className={`min-w-0 rounded-card p-2.5 sm:p-3.5 ring-1 ${tones[tone]} ${className}`}>
+      <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide opacity-80">
+        {Icon ? <Icon size={13} strokeWidth={2.6} className="shrink-0" /> : null}
         <span className="truncate">{label}</span>
       </div>
-      <div className="mt-1 text-2xl font-black leading-none tracking-tight tabular-nums">
+      <div className="mt-1 truncate text-lg sm:text-2xl font-black leading-none tracking-tight tabular-nums">
         {value}
       </div>
-      {sub ? <div className="mt-1 text-[11px] font-medium opacity-70">{sub}</div> : null}
+      {sub ? <div className="mt-1 truncate text-[10.5px] sm:text-[11px] font-medium opacity-75">{sub}</div> : null}
     </div>
   );
 }

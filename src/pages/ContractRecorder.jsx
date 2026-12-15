@@ -384,7 +384,7 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
               </div>
             </div>
 
-            <div className="rounded-2xl bg-canvas p-3 ring-1 ring-line">
+            <div className="min-w-0 rounded-2xl bg-canvas p-3 ring-1 ring-line">
               <div className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">
                 {L(lang, 'ठेकेदार', 'Employer')}
               </div>
@@ -393,7 +393,7 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
               </div>
             </div>
 
-            <div className="rounded-2xl bg-canvas p-3 ring-1 ring-line">
+            <div className="min-w-0 rounded-2xl bg-canvas p-3 ring-1 ring-line">
               <div className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">
                 {L(lang, 'काम', 'Work')}
               </div>

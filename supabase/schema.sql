@@ -87,12 +87,20 @@ CREATE INDEX IF NOT EXISTS idx_wage_logs_work_date ON public.wage_logs(work_date
 CREATE INDEX IF NOT EXISTS idx_claims_contract_id ON public.claims(contract_id);
 CREATE INDEX IF NOT EXISTS idx_claims_status ON public.claims(status);
 
--- Row Level Security (Exhibition / Demo-friendly anon access; tighten with auth.uid() for multi-tenant prod)
+-- ============================================================================
+-- Row Level Security (RLS)
+-- ============================================================================
 ALTER TABLE public.workers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.contracts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wage_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.claims ENABLE ROW LEVEL SECURITY;
 
+-- ----------------------------------------------------------------------------
+-- SECTION A: EXHIBITION DEMO RLS POLICIES (Active for zero-signup booth demo)
+-- Note: Allows anonymous kiosk testing without requiring Supabase Auth sign-in.
+--       Before deploying to production, DROP these demo policies and enable
+--       Section B (strict auth.uid() owner-scoped policies) below.
+-- ----------------------------------------------------------------------------
 DROP POLICY IF EXISTS "kavachkosh_workers_all" ON public.workers;
 CREATE POLICY "kavachkosh_workers_all" ON public.workers FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
@@ -105,6 +113,80 @@ CREATE POLICY "kavachkosh_wage_logs_all" ON public.wage_logs FOR ALL TO anon, au
 DROP POLICY IF EXISTS "kavachkosh_claims_all" ON public.claims;
 CREATE POLICY "kavachkosh_claims_all" ON public.claims FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
+-- ----------------------------------------------------------------------------
+-- SECTION B: PRODUCTION-READY STRICT RLS POLICIES (auth.uid() owner-scoped)
+-- To harden for production, run the SQL block below in Supabase SQL Editor:
+--
+--   DROP POLICY IF EXISTS "kavachkosh_workers_all" ON public.workers;
+--   DROP POLICY IF EXISTS "kavachkosh_contracts_all" ON public.contracts;
+--   DROP POLICY IF EXISTS "kavachkosh_wage_logs_all" ON public.wage_logs;
+--   DROP POLICY IF EXISTS "kavachkosh_claims_all" ON public.claims;
+--   DROP POLICY IF EXISTS "kavachkosh_contract_audio_insert" ON storage.objects;
+--   DROP POLICY IF EXISTS "kavachkosh_contract_audio_select" ON storage.objects;
+--   DROP POLICY IF EXISTS "kavachkosh_contract_audio_update" ON storage.objects;
+--
+--   -- Workers: each authenticated worker can only read/write their own profile
+--   CREATE POLICY "prod_workers_owner_select" ON public.workers
+--     FOR SELECT TO authenticated USING (auth.uid() = id);
+--   CREATE POLICY "prod_workers_owner_insert" ON public.workers
+--     FOR INSERT TO authenticated WITH CHECK (auth.uid() = id);
+--   CREATE POLICY "prod_workers_owner_update" ON public.workers
+--     FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+--   CREATE POLICY "prod_workers_owner_delete" ON public.workers
+--     FOR DELETE TO authenticated USING (auth.uid() = id);
+--
+--   -- Contracts: strict worker_id = auth.uid() isolation
+--   CREATE POLICY "prod_contracts_owner_all" ON public.contracts
+--     FOR ALL TO authenticated
+--     USING (auth.uid() = worker_id)
+--     WITH CHECK (auth.uid() = worker_id);
+--
+--   -- Wage Logs: worker_id = auth.uid() and referenced contract belongs to worker
+--   CREATE POLICY "prod_wage_logs_owner_all" ON public.wage_logs
+--     FOR ALL TO authenticated
+--     USING (auth.uid() = worker_id)
+--     WITH CHECK (
+--       auth.uid() = worker_id
+--       AND (
+--         contract_id IS NULL
+--         OR EXISTS (
+--           SELECT 1 FROM public.contracts c
+--           WHERE c.id = contract_id AND c.worker_id = auth.uid()
+--         )
+--       )
+--     );
+--
+--   -- Claims: worker_id = auth.uid() isolation
+--   CREATE POLICY "prod_claims_owner_all" ON public.claims
+--     FOR ALL TO authenticated
+--     USING (auth.uid() = worker_id)
+--     WITH CHECK (
+--       auth.uid() = worker_id
+--       AND (
+--         contract_id IS NULL
+--         OR EXISTS (
+--           SELECT 1 FROM public.contracts c
+--           WHERE c.id = contract_id AND c.worker_id = auth.uid()
+--         )
+--       )
+--     );
+--
+--   -- Storage (contract-audio): worker-scoped folder `<auth.uid()>/<filename>`
+--   CREATE POLICY "prod_contract_audio_owner_insert" ON storage.objects
+--     FOR INSERT TO authenticated
+--     WITH CHECK (bucket_id = 'contract-audio' AND (storage.foldername(name))[1] = auth.uid()::text);
+--   CREATE POLICY "prod_contract_audio_owner_select" ON storage.objects
+--     FOR SELECT TO authenticated
+--     USING (bucket_id = 'contract-audio' AND (storage.foldername(name))[1] = auth.uid()::text);
+--   CREATE POLICY "prod_contract_audio_owner_update" ON storage.objects
+--     FOR UPDATE TO authenticated
+--     USING (bucket_id = 'contract-audio' AND (storage.foldername(name))[1] = auth.uid()::text)
+--     WITH CHECK (bucket_id = 'contract-audio' AND (storage.foldername(name))[1] = auth.uid()::text);
+--   CREATE POLICY "prod_contract_audio_owner_delete" ON storage.objects
+--     FOR DELETE TO authenticated
+--     USING (bucket_id = 'contract-audio' AND (storage.foldername(name))[1] = auth.uid()::text);
+-- ----------------------------------------------------------------------------
+
 -- 5. Storage Bucket: contract-audio
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
@@ -116,6 +198,7 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
+-- [EXHIBITION DEMO ONLY] Storage policies for contract-audio
 DROP POLICY IF EXISTS "kavachkosh_contract_audio_insert" ON storage.objects;
 CREATE POLICY "kavachkosh_contract_audio_insert" ON storage.objects
   FOR INSERT TO anon, authenticated

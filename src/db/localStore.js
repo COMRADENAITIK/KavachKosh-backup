@@ -116,3 +116,30 @@ export async function clearLocalStore() {
   const db = await getDb();
   await Promise.all(STORES.map((storeName) => db.clear(storeName)));
 }
+
+/**
+ * Permanently wipes all worker data from IndexedDB and local session storage.
+ */
+export async function clearAllLocalData() {
+  try {
+    await clearLocalStore();
+  } catch {
+    /* IndexedDB may be unavailable in restricted contexts */
+  }
+
+  try {
+    const storage = globalThis.localStorage;
+    if (storage) {
+      const keysToRemove = [];
+      for (let i = 0; i < storage.length; i += 1) {
+        const key = storage.key(i);
+        if (key && key.startsWith('kavachkosh.')) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((key) => storage.removeItem(key));
+    }
+  } catch {
+    /* ignore storage access errors */
+  }
+}
