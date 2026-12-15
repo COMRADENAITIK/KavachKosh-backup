@@ -1,8 +1,24 @@
 import { GoogleGenAI } from '@google/genai';
 import defaultSchemes from '../data/schemes.json';
+import { sanitizeText, sanitizeWageAmount } from '../services/sanitize.js';
 
 const DEFAULT_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const DEFAULT_TIMEOUT_MS = 18000;
 const rejectedAuthKeys = new Set();
+
+function withTimeout(promise, timeoutMs = DEFAULT_TIMEOUT_MS) {
+  const ms = Number(timeoutMs);
+  if (!Number.isFinite(ms) || ms <= 0) return promise;
+  let timer;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error('Gemini request timed out.');
+      err.status = 408;
+      reject(err);
+    }, ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
+}
 
 function getConfiguredKeys(explicitKeys) {
   if (Array.isArray(explicitKeys)) {
@@ -52,7 +68,13 @@ function parseJsonResponse(rawText) {
   return JSON.parse(cleaned);
 }
 
-async function runWithKeyFailover({ keys, models = DEFAULT_MODELS, clientFactory, runRequest }) {
+async function runWithKeyFailover({
+  keys,
+  models = DEFAULT_MODELS,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  clientFactory,
+  runRequest,
+}) {
   const useDefaultClient = typeof clientFactory !== 'function';
   const keyEntries = getConfiguredKeys(keys).filter(
     (entry) => !useDefaultClient || !rejectedAuthKeys.has(entry.key)
@@ -71,7 +93,7 @@ async function runWithKeyFailover({ keys, models = DEFAULT_MODELS, clientFactory
     const client = makeClient(key);
     for (const model of models) {
       try {
-        const data = await runRequest(client, model);
+        const data = await withTimeout(runRequest(client, model), timeoutMs);
         return { ok: true, data, keyUsed: label, model };
       } catch (err) {
         lastError = err;
@@ -286,6 +308,7 @@ export async function extractVerbalContract(audioBlob, language = 'hi-IN', optio
   const result = await runWithKeyFailover({
     keys: options.keys,
     models: options.models,
+    timeoutMs: options.timeoutMs,
     clientFactory: options.clientFactory,
     runRequest: async (client, model) => {
       const parts = [{ text: prompt }];
@@ -305,14 +328,14 @@ export async function extractVerbalContract(audioBlob, language = 'hi-IN', optio
       });
       const parsed = parseJsonResponse(response.text);
       return {
-        employer_name: String(parsed.employer_name || 'Unknown Employer'),
-        work_type: String(parsed.work_type || 'General Labour'),
-        daily_wage_inr: Number(parsed.daily_wage_inr || 0),
-        duration_days: Number(parsed.duration_days || 1),
-        start_date: String(parsed.start_date || new Date().toISOString().slice(0, 10)),
-        location: String(parsed.location || 'Work Site'),
-        transcript_original: String(parsed.transcript_original || ''),
-        summary_spoken: String(parsed.summary_spoken || ''),
+        employer_name: sanitizeText(parsed.employer_name, { maxLength: 120, allowNewlines: false }) || 'Unknown Employer',
+        work_type: sanitizeText(parsed.work_type, { maxLength: 120, allowNewlines: false }) || 'General Labour',
+        daily_wage_inr: sanitizeWageAmount(parsed.daily_wage_inr, { min: 0, max: 100000 }),
+        duration_days: Math.max(1, Math.min(3650, Math.round(Number(parsed.duration_days || 1)) || 1)),
+        start_date: sanitizeText(parsed.start_date, { maxLength: 32, allowNewlines: false }) || new Date().toISOString().slice(0, 10),
+        location: sanitizeText(parsed.location, { maxLength: 140, allowNewlines: false }) || 'Work Site',
+        transcript_original: sanitizeText(parsed.transcript_original, { maxLength: 1500 }),
+        summary_spoken: sanitizeText(parsed.summary_spoken, { maxLength: 500, allowNewlines: false }),
       };
     },
   });
@@ -347,9 +370,10 @@ export async function scanDocumentAndDraftClaim(
   language = 'hi-IN',
   options = {}
 ) {
+  const safeGrievance = sanitizeText(grievanceText, { maxLength: 1200 });
   const prompt = [
     `You are KavachKosh Legal Aid AI for Indian informal workers.`,
-    `Analyze the attached wage slip / attendance register / document (if present) and this grievance (${language}): "${grievanceText}".`,
+    `Analyze the attached wage slip / attendance register / document (if present) and this grievance (${language}): ${JSON.stringify(safeGrievance)}.`,
     `Return ONLY valid JSON with exact keys:`,
     `extracted_fields (object with employer_name, work_type, daily_wage_inr, days_unpaid, amount_disputed_inr, document_detected),`,
     `claim_letter_en (formal English complaint letter to the labour authority),`,
@@ -360,6 +384,7 @@ export async function scanDocumentAndDraftClaim(
   const result = await runWithKeyFailover({
     keys: options.keys,
     models: options.models,
+    timeoutMs: options.timeoutMs,
     clientFactory: options.clientFactory,
     runRequest: async (client, model) => {
       const parts = [{ text: prompt }];
@@ -380,15 +405,15 @@ export async function scanDocumentAndDraftClaim(
       const parsed = parseJsonResponse(response.text);
       return {
         extracted_fields: parsed.extracted_fields && typeof parsed.extracted_fields === 'object' ? parsed.extracted_fields : {},
-        claim_letter_en: String(parsed.claim_letter_en || ''),
-        claim_letter_hi: String(parsed.claim_letter_hi || ''),
-        target_authority: String(parsed.target_authority || 'Assistant Labour Commissioner'),
+        claim_letter_en: sanitizeText(parsed.claim_letter_en, { maxLength: 4000 }),
+        claim_letter_hi: sanitizeText(parsed.claim_letter_hi, { maxLength: 4000 }),
+        target_authority: sanitizeText(parsed.target_authority, { maxLength: 180, allowNewlines: false }) || 'Assistant Labour Commissioner',
       };
     },
   });
 
   if (!result.ok) {
-    return buildOfflineClaimDemo(grievanceText, language, result.reason);
+    return buildOfflineClaimDemo(safeGrievance, language, result.reason);
   }
 
   return {
@@ -418,9 +443,17 @@ export async function matchWelfareSchemes(
   options = {}
 ) {
   const list = Array.isArray(schemesList) && schemesList.length > 0 ? schemesList : defaultSchemes;
+  const safeProfile = {
+    occupation: sanitizeText(workerProfile?.occupation, { maxLength: 48, allowNewlines: false }) || 'daily_wage',
+    age: Math.max(14, Math.min(110, Number(workerProfile?.age ?? 30) || 30)),
+    monthly_income_inr: sanitizeWageAmount(workerProfile?.monthly_income_inr ?? 12000, { min: 0, max: 500000 }),
+    rural: Boolean(workerProfile?.rural),
+    migrant: Boolean(workerProfile?.migrant),
+    state: sanitizeText(workerProfile?.state, { maxLength: 64, allowNewlines: false }) || 'India',
+  };
   const prompt = [
     `You are KavachKosh Welfare Navigator AI.`,
-    `Evaluate this Indian informal worker profile: ${JSON.stringify(workerProfile)}`,
+    `Evaluate this Indian informal worker profile: ${JSON.stringify(safeProfile)}`,
     `Against these schemes: ${JSON.stringify(list.map((s) => ({ id: s.id, name_en: s.name_en, name_hi: s.name_hi, eligibility: s.eligibility, benefit_summary_en: s.benefit_summary_en, benefit_summary_hi: s.benefit_summary_hi, documents_needed: s.documents_needed, official_portal: s.official_portal })))}.`,
     `Return ONLY valid JSON with exact keys:`,
     `ranked_schemes (array sorted by eligibility_score desc; each item has scheme_id, name_en, name_hi, eligibility_score (0-100), matched_reasons (string[]), spoken_explanation_hi (simple spoken Hindi), spoken_explanation_en (simple spoken English), documents_needed (string[]), official_portal),`,
@@ -430,6 +463,7 @@ export async function matchWelfareSchemes(
   const result = await runWithKeyFailover({
     keys: options.keys,
     models: options.models,
+    timeoutMs: options.timeoutMs,
     clientFactory: options.clientFactory,
     runRequest: async (client, model) => {
       const response = await client.models.generateContent({

@@ -44,6 +44,16 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   button,
@@ -214,6 +224,41 @@
   );
 }
 
+@keyframes kk-tab-enter {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes kk-seal-in {
+  0% {
+    transform: translateY(6px) scale(0.98);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.kk-tab-enter {
+  animation: kk-tab-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kk-seal-in {
+  animation: kk-seal-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kk-img-outline {
+  outline: 1px solid rgba(30, 58, 95, 0.08);
+  outline-offset: -1px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kk-ring::before,
   .kk-ring::after,
@@ -221,6 +266,8 @@
   .kk-skeleton,
   .kk-sheet,
   .kk-fade,
+  .kk-tab-enter,
+  .kk-seal-in,
   .kk-spin {
     animation: none !important;
   }

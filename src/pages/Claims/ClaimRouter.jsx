@@ -15,13 +15,15 @@ import {
   Sparkles,
 } from 'lucide-react';
 import SpeakerButton from '../../components/SpeakerButton';
-import { Button, Card, Pill, SectionHeading, Segmented, WorkingRow } from '../../components/ui';
+import { Button, Card, Pill, SectionHeading, Segmented, SkeletonCard } from '../../components/ui';
 import { useVoice } from '../../hooks/useVoice';
 import { inr, L } from '../../components/lib/i18n';
 import { compressImage } from '../../components/lib/media';
+import { hasPublicAsset } from '../../components/lib/mediaAssets';
 import { scanDocumentAndDraftClaim } from '../../ai/geminiService';
 import { downloadClaimPdf } from '../../services/pdfClaim';
 import { saveClaimLocal } from '../../db/localStore';
+import { sanitizeText, sanitizeWageAmount, validateImageUpload } from '../../services/sanitize';
 
 /**
  * Claim router: photo of a wage slip + spoken grievance in, a routed, bilingual
@@ -39,6 +41,13 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
   const [langTab, setLangTab] = useState(lang === 'hi-IN' ? 'hi' : 'en');
   const [error, setError] = useState('');
   const [pdfState, setPdfState] = useState('idle');
+  const [sealErr, setSealErr] = useState(() => !hasPublicAsset('claim-seal.gif'));
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   useEffect(() => {
     setLangTab(lang === 'hi-IN' ? 'hi' : 'en');
@@ -58,10 +67,22 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
 
   const attachImage = async (file) => {
     if (!file) return;
+    const check = validateImageUpload(file);
+    if (!check.ok) {
+      setError(
+        check.reason === 'too_large'
+          ? L(lang, 'फ़ोटो 10 MB से छोटी चुनें।', 'Please choose an image smaller than 10 MB.')
+          : L(lang, 'केवल JPG, PNG या WebP फ़ोटो अपलोड करें।', 'Please upload a valid JPG, PNG, or WebP image.')
+      );
+      return;
+    }
     setError('');
     const optimized = await compressImage(file);
     setImageFile(optimized);
-    setPreview(URL.createObjectURL(optimized));
+    setPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(optimized);
+    });
     setClaim(null);
     setPdfState('idle');
   };
@@ -87,7 +108,8 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
   };
 
   const draftClaim = useCallback(async () => {
-    if (!grievance.trim() && !imageFile) {
+    const cleanGrievance = sanitizeText(grievance, { maxLength: 1200 });
+    if (!cleanGrievance && !imageFile) {
       setError(
         L(lang, 'फोटो खींचें या अपनी समस्या बोलें।', 'Take a photo or speak your problem.')
       );
@@ -98,7 +120,7 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
     try {
       let result;
       try {
-        result = await scanDocumentAndDraftClaim(imageFile, grievance, lang);
+        result = await scanDocumentAndDraftClaim(imageFile, cleanGrievance, lang);
       } catch {
         result = {
           extracted_fields: {
@@ -121,14 +143,15 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
       const record = {
         ...result,
         claim_type: 'wage_theft',
-        worker_name: worker?.name || '',
+        worker_name: sanitizeText(worker?.name, { maxLength: 100, allowNewlines: false }),
         worker_phone: worker?.phone || '',
-        employer_name: contract?.employer_name || result?.extracted_fields?.employer_name || '',
-        work_type: contract?.work_type || '',
-        location: contract?.location || '',
-        grievance_text: grievance,
-        amount_disputed_inr:
-          pendingClaim?.amount ?? result?.extracted_fields?.amount_disputed_inr ?? 0,
+        employer_name: sanitizeText(contract?.employer_name || result?.extracted_fields?.employer_name, { maxLength: 120, allowNewlines: false }),
+        work_type: sanitizeText(contract?.work_type, { maxLength: 100, allowNewlines: false }),
+        location: sanitizeText(contract?.location, { maxLength: 120, allowNewlines: false }),
+        grievance_text: cleanGrievance,
+        amount_disputed_inr: sanitizeWageAmount(
+          pendingClaim?.amount ?? result?.extracted_fields?.amount_disputed_inr ?? 0
+        ),
         contract_client_id: contract?.client_id || null,
         contract_proof_hash: contract?.proof_hash || '',
         language: lang,
@@ -316,7 +339,12 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
       </Card>
 
       {processing ? (
-        <WorkingRow lang={lang} hi="AI दस्तावेज़ पढ़कर दावा लिख रहा है…" en="AI is reading the document and drafting your claim…" />
+        <SkeletonCard
+          lang={lang}
+          hi="AI दस्तावेज़ पढ़कर दावा लिख रहा है…"
+          en="AI is reading the document and drafting your claim…"
+          rows={3}
+        />
       ) : null}
 
       {error ? (
@@ -334,10 +362,19 @@ export default function ClaimRouter({ lang, contract, worker, pendingClaim, onAi
 
       {claim ? (
         <div className="kk-fade space-y-3">
-          <div className="rounded-card bg-ink p-4 text-white shadow-phone">
+          <div className="kk-seal-in rounded-card bg-ink p-4 text-white shadow-phone">
             <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/12">
-                <Building2 size={22} strokeWidth={2.4} className="text-saffron" />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/12">
+                {!sealErr ? (
+                  <img
+                    src="/assets/claim-seal.gif"
+                    alt=""
+                    onError={() => setSealErr(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Building2 size={22} strokeWidth={2.4} className="text-saffron" />
+                )}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="text-[10px] font-black uppercase tracking-[0.16em] text-white/60">

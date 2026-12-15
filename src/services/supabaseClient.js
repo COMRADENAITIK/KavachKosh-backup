@@ -1,7 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 import { getUnsyncedRecords, markRecordSynced } from '../db/localStore.js';
+import { sanitizeText, sanitizeWageAmount } from './sanitize.js';
 
 const AUDIO_BUCKET = 'contract-audio';
+const CONTRACT_STATUSES = new Set(['active', 'completed', 'disputed', 'settled']);
+const PAYMENT_MODES = new Set(['cash', 'upi', 'bank', 'unpaid']);
+const CLAIM_TYPES = new Set(['wage_theft', 'welfare_scheme', 'workplace_injury', 'other']);
+const CLAIM_STATUSES = new Set(['draft', 'submitted', 'under_review', 'resolved']);
 
 const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
 const SUPABASE_URL = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL.trim() : '';
@@ -71,22 +76,22 @@ export async function saveContract(contractData, options = {}) {
   }
 
   const payload = {
-    client_id: contractData.client_id,
+    client_id: sanitizeText(contractData.client_id, { maxLength: 100, allowNewlines: false }),
     worker_id: contractData.worker_id || null,
-    employer_name: contractData.employer_name || 'Unknown Employer',
-    work_type: contractData.work_type || 'General Labour',
-    daily_wage_inr: Number(contractData.daily_wage_inr || 0),
-    duration_days: Number(contractData.duration_days || 1),
+    employer_name: sanitizeText(contractData.employer_name, { maxLength: 120, allowNewlines: false }) || 'Unknown Employer',
+    work_type: sanitizeText(contractData.work_type, { maxLength: 120, allowNewlines: false }) || 'General Labour',
+    daily_wage_inr: sanitizeWageAmount(contractData.daily_wage_inr, { min: 0, max: 100000 }),
+    duration_days: Math.max(1, Math.min(3650, Math.round(Number(contractData.duration_days || 1)) || 1)),
     start_date: contractData.start_date || null,
-    location: contractData.location || null,
-    language: contractData.language || 'hi-IN',
-    transcript_original: contractData.transcript_original || null,
-    summary_spoken: contractData.summary_spoken || null,
+    location: sanitizeText(contractData.location, { maxLength: 140, allowNewlines: false }) || null,
+    language: sanitizeText(contractData.language, { maxLength: 16, allowNewlines: false }) || 'hi-IN',
+    transcript_original: sanitizeText(contractData.transcript_original, { maxLength: 2000 }) || null,
+    summary_spoken: sanitizeText(contractData.summary_spoken, { maxLength: 500, allowNewlines: false }) || null,
     audio_path: contractData.audio_path || null,
     audio_url: contractData.audio_url || null,
-    proof_hash: contractData.proof_hash,
+    proof_hash: sanitizeText(contractData.proof_hash, { maxLength: 128, allowNewlines: false }),
     proof_timestamp: contractData.proof_timestamp || new Date().toISOString(),
-    status: contractData.status || 'active',
+    status: CONTRACT_STATUSES.has(contractData.status) ? contractData.status : 'active',
   };
 
   const { data, error } = await client
@@ -111,17 +116,17 @@ export async function saveWageLog(wageData, options = {}) {
   }
 
   const payload = {
-    client_id: wageData.client_id,
+    client_id: sanitizeText(wageData.client_id, { maxLength: 100, allowNewlines: false }),
     worker_id: wageData.worker_id || null,
     contract_id: wageData.contract_id || null,
     contract_client_id: wageData.contract_client_id || null,
     work_date: wageData.work_date || new Date().toISOString().slice(0, 10),
-    hours_worked: Number(wageData.hours_worked ?? 8),
-    expected_wage_inr: Number(wageData.expected_wage_inr || 0),
-    paid_wage_inr: Number(wageData.paid_wage_inr || 0),
-    payment_mode: wageData.payment_mode || 'cash',
-    notes: wageData.notes || null,
-    proof_hash: wageData.proof_hash || null,
+    hours_worked: Math.max(0, Math.min(24, Number(wageData.hours_worked ?? 8) || 8)),
+    expected_wage_inr: sanitizeWageAmount(wageData.expected_wage_inr, { min: 0, max: 100000 }),
+    paid_wage_inr: sanitizeWageAmount(wageData.paid_wage_inr, { min: 0, max: 100000 }),
+    payment_mode: PAYMENT_MODES.has(wageData.payment_mode) ? wageData.payment_mode : 'cash',
+    notes: sanitizeText(wageData.notes, { maxLength: 500 }) || null,
+    proof_hash: sanitizeText(wageData.proof_hash, { maxLength: 128, allowNewlines: false }) || null,
   };
 
   const { data, error } = await client
@@ -136,26 +141,26 @@ export async function saveWageLog(wageData, options = {}) {
   return { ok: true, offline: false, data, error: null };
 }
 
-async function saveClaim(claimData, options = {}) {
+export async function saveClaim(claimData, options = {}) {
   const client = options.client !== undefined ? options.client : supabase;
   if (!client || !isBrowserOnline(options.isOnline)) {
     return { ok: false, offline: true, data: null, error: 'Supabase unavailable or offline.' };
   }
 
   const payload = {
-    client_id: claimData.client_id,
+    client_id: sanitizeText(claimData.client_id, { maxLength: 100, allowNewlines: false }),
     worker_id: claimData.worker_id || null,
     contract_id: claimData.contract_id || null,
     contract_client_id: claimData.contract_client_id || null,
-    claim_type: claimData.claim_type || 'wage_theft',
-    target_authority: claimData.target_authority || 'Assistant Labour Commissioner',
-    grievance_text: claimData.grievance_text || null,
+    claim_type: CLAIM_TYPES.has(claimData.claim_type) ? claimData.claim_type : 'wage_theft',
+    target_authority: sanitizeText(claimData.target_authority, { maxLength: 180, allowNewlines: false }) || 'Assistant Labour Commissioner',
+    grievance_text: sanitizeText(claimData.grievance_text, { maxLength: 2000 }) || null,
     extracted_fields: claimData.extracted_fields || {},
-    claim_letter_en: claimData.claim_letter_en || null,
-    claim_letter_hi: claimData.claim_letter_hi || null,
-    contract_proof_hash: claimData.contract_proof_hash || null,
-    amount_disputed_inr: Number(claimData.amount_disputed_inr || 0),
-    status: claimData.status || 'draft',
+    claim_letter_en: sanitizeText(claimData.claim_letter_en, { maxLength: 5000 }) || null,
+    claim_letter_hi: sanitizeText(claimData.claim_letter_hi, { maxLength: 5000 }) || null,
+    contract_proof_hash: sanitizeText(claimData.contract_proof_hash, { maxLength: 128, allowNewlines: false }) || null,
+    amount_disputed_inr: sanitizeWageAmount(claimData.amount_disputed_inr, { min: 0, max: 500000 }),
+    status: CLAIM_STATUSES.has(claimData.status) ? claimData.status : 'draft',
   };
 
   const { data, error } = await client

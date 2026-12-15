@@ -16,13 +16,16 @@ import {
   Users,
 } from 'lucide-react';
 import SpeakerButton from '../components/SpeakerButton';
-import { Button, Card, Pill, Segmented, SectionHeading, WorkingRow } from '../components/ui';
+import { Button, Card, Pill, Segmented, SectionHeading, SkeletonCard } from '../components/ui';
 import { useVoice } from '../hooks/useVoice';
 import { clock, inr, L, shortDate } from '../components/lib/i18n';
 import { makeDemoContractAudio, pickAudioMimeType } from '../components/lib/media';
+import { hasPublicAsset } from '../components/lib/mediaAssets';
 import { extractVerbalContract } from '../ai/geminiService';
 import { generateContractHash } from '../services/cryptoProof';
 import { saveContractLocal } from '../db/localStore';
+
+const DEFAULT_WAVE = [0.35, 0.55, 0.85, 0.6, 0.95, 0.65, 0.8, 0.5, 0.35];
 
 /**
  * Screen 1 of the worker journey: record the verbal agreement, turn it into a
@@ -37,13 +40,58 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-  const [proofImgErr, setProofImgErr] = useState(false);
+  const [voiceVideoErr, setVoiceVideoErr] = useState(() => !hasPublicAsset('voice-lock.mp4'));
+  const [proofImgErr, setProofImgErr] = useState(() => !hasPublicAsset('voice-proof.png'));
+  const [waveLevels, setWaveLevels] = useState(DEFAULT_WAVE);
+  const [liveAnalyser, setLiveAnalyser] = useState(false);
 
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
   const blobRef = useRef(null);
   const audioRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const rafRef = useRef(null);
+
+  const stopWaveform = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close?.().catch?.(() => {});
+      audioCtxRef.current = null;
+    }
+    setLiveAnalyser(false);
+    setWaveLevels(DEFAULT_WAVE);
+  }, []);
+
+  const startWaveform = useCallback((stream) => {
+    const AudioCtx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+    if (!AudioCtx || !stream) return;
+    try {
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 32;
+      source.connect(analyser);
+      audioCtxRef.current = ctx;
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      setLiveAnalyser(true);
+      const tick = () => {
+        analyser.getByteFrequencyData(data);
+        const bars = Array.from({ length: 9 }, (_, i) => {
+          const val = data[i % data.length] || 0;
+          return Math.max(0.24, Math.min(1, val / 170));
+        });
+        setWaveLevels(bars);
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    } catch {
+      /* CSS animation fallback handles visual waveform cleanly */
+    }
+  }, []);
 
   useEffect(() => {
     if (!recording) return undefined;
@@ -53,10 +101,11 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
 
   useEffect(() => {
     return () => {
+      stopWaveform();
       streamRef.current?.getTracks?.().forEach((track) => track.stop());
       if (audioRef.current) audioRef.current.pause();
     };
-  }, []);
+  }, [stopWaveform]);
 
   const processAudio = useCallback(
     async (blob, source = 'microphone') => {
@@ -162,6 +211,7 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
         if (event.data && event.data.size > 0) chunksRef.current.push(event.data);
       };
       recorder.onstop = () => {
+        stopWaveform();
         const blob = new Blob(chunksRef.current, { type: mimeType || 'audio/webm' });
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
@@ -173,6 +223,7 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
       };
 
       recorder.start();
+      startWaveform(stream);
       setSeconds(0);
       setRecording(true);
       speak(
@@ -192,6 +243,7 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
 
   const stopRecording = () => {
     setRecording(false);
+    stopWaveform();
     try {
       recorderRef.current?.stop();
     } catch {
@@ -302,15 +354,21 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
           </button>
         </div>
 
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 flex items-center gap-2.5">
           {recording ? (
             <>
-              <span className="flex items-end gap-[3px]">
-                {[0, 1, 2, 3, 4].map((bar) => (
+              <span className="flex h-5 items-end gap-[3px]" aria-hidden="true">
+                {waveLevels.map((level, bar) => (
                   <span
                     key={bar}
-                    className="kk-bar block h-4 w-[3px] rounded-full bg-alert"
-                    style={{ animationDelay: `${bar * 0.11}s` }}
+                    className={`block w-[3px] rounded-full bg-alert transition-transform duration-100 ${
+                      liveAnalyser ? 'h-5 origin-bottom' : 'kk-bar h-4'
+                    }`}
+                    style={
+                      liveAnalyser
+                        ? { transform: `scaleY(${level.toFixed(2)})` }
+                        : { animationDelay: `${bar * 0.08}s` }
+                    }
                   />
                 ))}
               </span>
@@ -338,10 +396,11 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
       </Card>
 
       {processing ? (
-        <WorkingRow
+        <SkeletonCard
           lang={lang}
-          hi="AI आपकी आवाज़ समझ रहा है…"
-          en="AI is understanding your recording…"
+          hi="AI आपकी आवाज़ समझकर सबूत बना रहा है…"
+          en="AI is sealing your verbal agreement…"
+          rows={3}
         />
       ) : null}
 
@@ -416,16 +475,16 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
           </div>
 
           {contract.proof_hash ? (
-            <div className="mt-3 rounded-2xl bg-proof-tint p-3 ring-1 ring-proof/25">
+            <div className="kk-seal-in mt-3 rounded-2xl bg-proof-tint p-3 ring-1 ring-proof/30">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide text-emerald-800">
                   <BadgeCheck size={14} strokeWidth={2.8} />
-                  {L(lang, 'SHA-256 सबूत', 'SHA-256 proof')}
+                  {L(lang, 'SHA-256 मोहर पक्की हुई', 'SHA-256 Proof Sealed')}
                 </span>
                 <button
                   type="button"
                   onClick={copyHash}
-                  className="kk-tap inline-flex items-center gap-1 rounded-lg bg-white/70 px-2 py-1 text-[10px] font-bold text-emerald-800 ring-1 ring-proof/20"
+                  className="kk-tap inline-flex min-h-8 items-center gap-1 rounded-lg bg-white/80 px-2.5 py-1 text-[10px] font-bold text-emerald-800 ring-1 ring-proof/25"
                 >
                   {copied ? <Check size={12} strokeWidth={3} /> : <Copy size={12} strokeWidth={3} />}
                   {copied ? L(lang, 'कॉपी हुआ', 'Copied') : L(lang, 'कॉपी', 'Copy')}
@@ -469,13 +528,27 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
 
       {!contract ? (
         <div className="space-y-2.5">
-          {!proofImgErr ? (
+          {!voiceVideoErr ? (
+            <div className="overflow-hidden rounded-card bg-white p-1.5 shadow-card ring-1 ring-line/70">
+              <video
+                src="/assets/voice-lock.mp4"
+                poster={!proofImgErr ? '/assets/voice-proof.png' : undefined}
+                autoPlay
+                loop
+                muted
+                playsInline
+                aria-label={L(lang, 'आवाज़ से सुरक्षित सबूत', 'Voice to verified proof')}
+                onError={() => setVoiceVideoErr(true)}
+                className="kk-img-outline aspect-[16/9] max-h-36 w-full rounded-xl object-cover"
+              />
+            </div>
+          ) : !proofImgErr ? (
             <div className="overflow-hidden rounded-card bg-white p-1.5 shadow-card ring-1 ring-line/70">
               <img
                 src="/assets/voice-proof.png"
                 alt={L(lang, 'आवाज़ से सुरक्षित सबूत', 'Voice to verified proof')}
                 onError={() => setProofImgErr(true)}
-                className="aspect-[16/9] max-h-36 w-full rounded-xl object-cover"
+                className="kk-img-outline aspect-[16/9] max-h-36 w-full rounded-xl object-cover"
               />
             </div>
           ) : null}

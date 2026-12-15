@@ -13,7 +13,9 @@ import PinPad from '../../components/PinPad';
 import { Button, Card, Pill } from '../../components/ui';
 import { useVoice } from '../../hooks/useVoice';
 import { L } from '../../components/lib/i18n';
+import { hasPublicAsset } from '../../components/lib/mediaAssets';
 import { generatePinSalt, hashPin } from '../../services/cryptoProof';
+import { sanitizePhone } from '../../services/sanitize';
 
 const DEMO_OTP = '1234';
 const DEMO_PHONE = '9876543210';
@@ -31,8 +33,9 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
   const [otp, setOtp] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [shieldErr, setShieldErr] = useState(false);
-  const [workersErr, setWorkersErr] = useState(false);
+  const [heroVideoErr, setHeroVideoErr] = useState(() => !hasPublicAsset('hero-loop.mp4'));
+  const [shieldErr, setShieldErr] = useState(() => !hasPublicAsset('hero-shield.png'));
+  const [workersErr, setWorkersErr] = useState(() => !hasPublicAsset('onboarding-workers.png'));
   const spokenOnce = useRef('');
 
   const say = useCallback(
@@ -72,10 +75,12 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
   };
 
   const submitPhone = () => {
-    if (phone.replace(/\D/g, '').length !== 10) {
+    const cleanPhone = sanitizePhone(phone);
+    if (cleanPhone.length !== 10) {
       setNotice(L(lang, '10 अंकों का नंबर डालें।', 'Enter a 10 digit number.'));
       return;
     }
+    setPhone(cleanPhone);
     setNotice('');
     setScreen('pin');
   };
@@ -172,7 +177,19 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
       <div className="flex min-h-screen flex-col bg-canvas px-4 pb-5 pt-6">
         <div className="flex flex-col items-center text-center">
           <span className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-white text-saffron shadow-card ring-1 ring-line/70">
-            {!shieldErr ? (
+            {!heroVideoErr ? (
+              <video
+                src="/assets/hero-loop.mp4"
+                poster={!shieldErr ? '/assets/hero-shield.png' : undefined}
+                autoPlay
+                loop
+                muted
+                playsInline
+                aria-label={L(lang, 'कवचकोष सुरक्षा ढाल', 'KavachKosh shield')}
+                onError={() => setHeroVideoErr(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : !shieldErr ? (
               <img
                 src="/assets/hero-shield.png"
                 alt={L(lang, 'कवचकोष सुरक्षा ढाल', 'KavachKosh shield')}
@@ -202,7 +219,7 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
               src="/assets/onboarding-workers.png"
               alt={L(lang, 'सुरक्षित भारतीय श्रमिक', 'Protected Indian workers')}
               onError={() => setWorkersErr(true)}
-              className="aspect-[16/9] max-h-36 w-full object-cover"
+              className="kk-img-outline aspect-[16/9] max-h-36 w-full object-cover"
             />
           </div>
         ) : null}
@@ -263,7 +280,7 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
   const stepIndex = screen === 'phone' ? 1 : screen === 'pin' ? 2 : 3;
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas px-4 pb-6 pt-5">
+    <div key={screen} className="kk-tab-enter flex min-h-screen flex-col bg-canvas px-4 pb-6 pt-5">
       <div className="flex items-center justify-between">
         <button
           type="button"
@@ -282,7 +299,7 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
           {[1, 2, 3].map((step) => (
             <span
               key={step}
-              className={`h-1.5 rounded-full transition-all ${
+              className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ${
                 step === stepIndex ? 'w-7 bg-saffron' : step < stepIndex ? 'w-4 bg-proof' : 'w-4 bg-ink/15'
               }`}
             />
@@ -325,7 +342,7 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
                 value={phone}
                 maxLength={10}
                 onChange={(event) => {
-                  setPhone(event.target.value.replace(/\D/g, '').slice(0, 10));
+                  setPhone(sanitizePhone(event.target.value));
                   setNotice('');
                 }}
                 className="h-16 w-full bg-transparent text-2xl font-black tracking-[0.06em] text-ink outline-none placeholder:font-bold placeholder:text-ink/25"
@@ -335,7 +352,7 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
             <button
               type="button"
               onClick={() => setPhone(DEMO_PHONE)}
-              className="kk-tap mt-2 text-[12px] font-bold text-saffron-deep underline decoration-dotted"
+              className="kk-tap mt-1 inline-flex min-h-11 items-center px-1 text-[12px] font-bold text-saffron-deep underline decoration-dotted"
             >
               {L(lang, 'डेमो नंबर भरें (9876543210)', 'Fill demo number (9876543210)')}
             </button>

@@ -28,7 +28,7 @@ export default function PinPad({ value = '', onChange, length = 4, lang = 'hi-IN
         {Array.from({ length }).map((_, index) => (
           <span
             key={index}
-            className={`h-4 w-4 rounded-full transition-all ${
+            className={`h-4 w-4 rounded-full transition-[transform,background-color] duration-150 ${
               index < value.length ? 'scale-110 bg-ink' : 'bg-ink/15'
             }`}
           />

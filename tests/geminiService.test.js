@@ -105,4 +105,21 @@ describe('geminiService core AI & failover engine', () => {
     expect(res._meta.mode).toBe('live');
     expect(res._meta.keyUsed).toBe('backup');
   });
+
+  it('times out stalled Gemini API requests cleanly and falls back to offline_demo', async () => {
+    const stalledClientFactory = () => ({
+      models: {
+        generateContent: () => new Promise(() => {}),
+      },
+    });
+
+    const res = await extractVerbalContract(new Blob(['a'], { type: 'audio/webm' }), 'hi-IN', {
+      keys: ['STALLED_KEY'],
+      timeoutMs: 30,
+      clientFactory: stalledClientFactory,
+    });
+
+    expect(res._meta.mode).toBe('offline_demo');
+    expect(res._meta.reason).toMatch(/timed out/i);
+  });
 });

@@ -4,7 +4,7 @@ import { useVoice } from '../hooks/useVoice';
 import { L } from './lib/i18n';
 
 const SIZES = {
-  sm: 'h-10 w-10',
+  sm: 'h-11 w-11',
   md: 'h-12 w-12',
   lg: 'h-14 w-14',
 };

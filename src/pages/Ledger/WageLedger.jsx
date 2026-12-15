@@ -19,6 +19,7 @@ import { Button, Card, Pill, SectionHeading, Segmented, Sheet, StatTile } from '
 import { inr, L, shortDate } from '../../components/lib/i18n';
 import { saveWageLogLocal } from '../../db/localStore';
 import { generatePinSalt, hashPin, verifyPin } from '../../services/cryptoProof';
+import { sanitizeWageAmount } from '../../services/sanitize';
 
 /**
  * Daily wage ledger: what was promised, what actually reached the worker's
@@ -96,8 +97,8 @@ export default function WageLedger({
         contract_client_id: contract?.client_id || null,
         work_date: new Date().toISOString().slice(0, 10),
         hours_worked: 8,
-        expected_wage_inr: expectedPerDay,
-        paid_wage_inr: Number(amount),
+        expected_wage_inr: sanitizeWageAmount(expectedPerDay, { min: 0, max: 100000 }),
+        paid_wage_inr: sanitizeWageAmount(amount, { min: 0, max: 100000 }),
         payment_mode: mode,
         notes: '',
         pin_confirmed: true,
@@ -170,7 +171,7 @@ export default function WageLedger({
       </Card>
 
       {totals.shortfall > 0 ? (
-        <div className="kk-fade rounded-card bg-alert p-4 text-white shadow-phone">
+        <div className="kk-seal-in rounded-card bg-alert p-4 text-white shadow-phone">
           <div className="flex items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15">
               <AlertTriangle size={24} strokeWidth={2.6} />
@@ -262,14 +263,14 @@ export default function WageLedger({
           <button
             type="button"
             onClick={() => setAmount(String(expectedPerDay))}
-            className="kk-tap min-h-10 flex-1 rounded-xl bg-saffron-tint text-[12px] font-bold text-saffron-deep"
+            className="kk-tap min-h-12 flex-1 rounded-xl bg-saffron-tint px-2 text-[12px] font-bold text-saffron-deep"
           >
             {L(lang, 'पूरा मिला', 'Paid in full')} · {inr(expectedPerDay)}
           </button>
           <button
             type="button"
             onClick={() => setAmount(String(Math.max(0, expectedPerDay - 200)))}
-            className="kk-tap min-h-10 flex-1 rounded-xl bg-ink/6 text-[12px] font-bold text-ink"
+            className="kk-tap min-h-12 flex-1 rounded-xl bg-ink/6 px-2 text-[12px] font-bold text-ink"
           >
             {L(lang, '₹200 कम', '₹200 less')}
           </button>

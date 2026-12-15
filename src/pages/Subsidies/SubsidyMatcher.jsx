@@ -13,11 +13,12 @@ import {
   Volume2,
 } from 'lucide-react';
 import SpeakerButton from '../../components/SpeakerButton';
-import { Button, Card, Pill, SectionHeading, StatTile, WorkingRow } from '../../components/ui';
+import { Button, Card, Pill, SectionHeading, SkeletonCard, StatTile } from '../../components/ui';
 import { useVoice } from '../../hooks/useVoice';
 import { inr, isHindi, L } from '../../components/lib/i18n';
 import schemes from '../../data/schemes.json';
 import { matchWelfareSchemes } from '../../ai/geminiService';
+import { sanitizeWageAmount } from '../../services/sanitize';
 
 const OCCUPATIONS = [
   { value: 'construction', hi: 'मज़दूर', en: 'Construction' },
@@ -87,14 +88,19 @@ export default function SubsidyMatcher({ lang, contract, worker, onAiMode }) {
   const findSchemes = useCallback(async () => {
     setLoading(true);
     setError('');
+    const normalizedProfile = {
+      ...profile,
+      age: Math.max(14, Math.min(110, Number(profile.age) || 30)),
+      monthly_income_inr: sanitizeWageAmount(profile.monthly_income_inr || 12000, { min: 0, max: 500000 }),
+    };
     try {
       let payload;
       try {
-        payload = await matchWelfareSchemes(profile, schemes, lang);
+        payload = await matchWelfareSchemes(normalizedProfile, schemes, lang);
       } catch {
-        payload = { ranked_schemes: offlineMatch(profile), _meta: { mode: 'demo' } };
+        payload = { ranked_schemes: offlineMatch(normalizedProfile), _meta: { mode: 'demo' } };
       }
-      const list = payload?.ranked_schemes?.length ? payload.ranked_schemes : offlineMatch(profile);
+      const list = payload?.ranked_schemes?.length ? payload.ranked_schemes : offlineMatch(normalizedProfile);
       const enriched = list.map((item) => {
         const source = schemes.find((scheme) => scheme.id === item.scheme_id) || {};
         return {
@@ -159,7 +165,7 @@ export default function SubsidyMatcher({ lang, contract, worker, onAiMode }) {
                 key={option.value}
                 type="button"
                 onClick={() => setField('occupation', option.value)}
-                className={`kk-tap min-h-11 rounded-xl px-3 text-[12.5px] font-extrabold ${
+                className={`kk-tap min-h-12 rounded-xl px-3 text-[12.5px] font-extrabold ${
                   active
                     ? 'bg-ink text-white shadow-card'
                     : 'bg-ink/6 text-ink-soft ring-1 ring-line'
@@ -235,7 +241,12 @@ export default function SubsidyMatcher({ lang, contract, worker, onAiMode }) {
       </Card>
 
       {loading ? (
-        <WorkingRow lang={lang} hi="आपके लिए योजनाएं खोज रहे हैं…" en="Matching schemes to your profile…" />
+        <SkeletonCard
+          lang={lang}
+          hi="आपके लिए योजनाएं खोज रहे हैं…"
+          en="Matching schemes to your profile…"
+          rows={3}
+        />
       ) : null}
 
       {error ? (

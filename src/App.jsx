@@ -198,7 +198,7 @@ export default function App() {
         worker={worker}
         onDeleteAllData={handleDeleteAllData}
       />
-      <main className="min-w-0 flex-1">{page}</main>
+      <main key={tab} className="min-w-0 flex-1 kk-tab-enter">{page}</main>
       <BottomNav tab={tab} onChange={setTab} lang={lang} alertCount={shortfall > 0 ? 1 : 0} />
     </div>
   );

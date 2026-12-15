@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { sanitizePhone, sanitizeText, sanitizeWageAmount } from './sanitize.js';
 
 function addWrappedSection(doc, title, text, cursor, pageHeight, margin, maxWidth) {
   let y = cursor;
@@ -62,19 +63,29 @@ export function downloadClaimPdf(claimData = {}, contractProofHash = '', options
   let y = 36;
 
   // Target Authority & Parties Summary
+  const safeAuthority = sanitizeText(claimData.target_authority, { maxLength: 180, allowNewlines: false }) || 'Assistant Labour Commissioner / District Labour Office';
+  const safeWorkerName = sanitizeText(claimData.worker_name, { maxLength: 100, allowNewlines: false }) || 'Informal Worker';
+  const safeWorkerPhone = sanitizePhone(claimData.worker_phone) || 'Not Provided';
+  const safeEmployer = sanitizeText(claimData.employer_name || claimData.extracted_fields?.employer_name, { maxLength: 120, allowNewlines: false }) || 'Not Specified';
+  const safeWorkType = sanitizeText(claimData.work_type || claimData.extracted_fields?.work_type, { maxLength: 100, allowNewlines: false }) || 'Informal Labour';
+  const safeLocation = sanitizeText(claimData.location || claimData.extracted_fields?.location, { maxLength: 120, allowNewlines: false }) || 'India';
+  const rawDisputed = claimData.amount_disputed_inr ?? claimData.extracted_fields?.amount_disputed_inr;
+  const safeAmount = rawDisputed != null ? sanitizeWageAmount(rawDisputed) : 'As per Wage Log';
+
   const summaryLines = [
-    `Target Authority: ${claimData.target_authority || 'Assistant Labour Commissioner / District Labour Office'}`,
-    `Worker Name: ${claimData.worker_name || 'Informal Worker'}   |   Phone: ${claimData.worker_phone || 'Not Provided'}`,
-    `Employer / Contractor: ${claimData.employer_name || claimData.extracted_fields?.employer_name || 'Not Specified'}`,
-    `Work Type & Location: ${claimData.work_type || claimData.extracted_fields?.work_type || 'Informal Labour'} — ${claimData.location || claimData.extracted_fields?.location || 'India'}`,
-    `Disputed Amount (INR): Rs. ${claimData.amount_disputed_inr ?? claimData.extracted_fields?.amount_disputed_inr ?? 'As per Wage Log'}`,
+    `Target Authority: ${safeAuthority}`,
+    `Worker Name: ${safeWorkerName}   |   Phone: ${safeWorkerPhone}`,
+    `Employer / Contractor: ${safeEmployer}`,
+    `Work Type & Location: ${safeWorkType} — ${safeLocation}`,
+    `Disputed Amount (INR): Rs. ${safeAmount}`,
   ];
 
   y = addWrappedSection(doc, '1. Case & Authority Summary', summaryLines.join('\n'), y, pageHeight, margin, maxWidth);
 
   if (claimData.extracted_fields && Object.keys(claimData.extracted_fields).length > 0) {
     const fieldsText = Object.entries(claimData.extracted_fields)
-      .map(([k, v]) => `- ${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+      .slice(0, 12)
+      .map(([k, v]) => `- ${sanitizeText(k, { maxLength: 60, allowNewlines: false })}: ${sanitizeText(typeof v === 'object' ? JSON.stringify(v) : String(v), { maxLength: 300 })}`)
       .join('\n');
     y = addWrappedSection(doc, '2. Extracted Evidence Fields', fieldsText, y, pageHeight, margin, maxWidth);
   }
@@ -82,7 +93,8 @@ export function downloadClaimPdf(claimData = {}, contractProofHash = '', options
   y = addWrappedSection(
     doc,
     '3. Formal Grievance / Claim Letter (English)',
-    claimData.claim_letter_en || claimData.grievance_text || 'Formal request for unpaid wages / welfare entitlement verification.',
+    sanitizeText(claimData.claim_letter_en || claimData.grievance_text, { maxLength: 5000 }) ||
+      'Formal request for unpaid wages / welfare entitlement verification.',
     y,
     pageHeight,
     margin,
@@ -93,7 +105,7 @@ export function downloadClaimPdf(claimData = {}, contractProofHash = '', options
     y = addWrappedSection(
       doc,
       '4. Worker Language Reference (Hindi)',
-      claimData.claim_letter_hi,
+      sanitizeText(claimData.claim_letter_hi, { maxLength: 5000 }),
       y,
       pageHeight,
       margin,

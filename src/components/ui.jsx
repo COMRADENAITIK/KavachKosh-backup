@@ -194,6 +194,27 @@ export function WorkingRow({ lang, hi, en }) {
   );
 }
 
+/** Card-shaped skeleton loader shown while AI extracts terms, drafts claims, or scores schemes. */
+export function SkeletonCard({ lang, hi, en, rows = 3 }) {
+  return (
+    <Card className="space-y-3" aria-busy="true" aria-live="polite">
+      <div className="flex items-center gap-2.5 text-sm font-bold text-ink">
+        <Loader2 size={18} className="kk-spin shrink-0 text-saffron-deep" />
+        <span>{L(lang, hi, en)}</span>
+      </div>
+      <div className="kk-skeleton h-12 w-full rounded-xl" />
+      <div className="grid grid-cols-2 gap-2">
+        {Array.from({ length: Math.max(2, rows) }).map((_, idx) => (
+          <div
+            key={idx}
+            className={`kk-skeleton h-9 rounded-xl ${idx === 2 ? 'col-span-2' : ''}`}
+          />
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 /** One-line link row with a chevron, used for authorities and portals. */
 export function LinkRow({ icon: Icon, title, subtitle, href, onClick, className = '' }) {
   const inner = (

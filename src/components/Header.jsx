@@ -71,18 +71,18 @@ export default function Header({ lang = 'hi-IN', onToggleLang, aiMode = 'demo', 
               type="button"
               onClick={onToggleLang}
               aria-label={L(lang, 'भाषा बदलें', 'Switch language')}
-              className="kk-tap flex shrink-0 items-center gap-1 rounded-full bg-white/12 p-1 ring-1 ring-white/20"
+              className="kk-tap flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white/12 p-1 ring-1 ring-white/20"
             >
               <Languages size={14} className="ml-1 text-white/75" strokeWidth={2.6} />
               <span
-                className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${
+                className={`rounded-full px-2.5 py-1.5 text-[12px] font-extrabold ${
                   lang === 'hi-IN' ? 'bg-saffron text-white' : 'text-white/75'
                 }`}
               >
                 हिं
               </span>
               <span
-                className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${
+                className={`rounded-full px-2.5 py-1.5 text-[12px] font-extrabold ${
                   lang !== 'hi-IN' ? 'bg-saffron text-white' : 'text-white/75'
                 }`}
               >
@@ -98,9 +98,9 @@ export default function Header({ lang = 'hi-IN', onToggleLang, aiMode = 'demo', 
               }}
               aria-label={L(lang, 'सेटिंग्स और डेटा हटाएँ', 'Settings and privacy')}
               title={L(lang, 'सेटिंग्स', 'Settings')}
-              className="kk-tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/20"
+              className="kk-tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/20"
             >
-              <Settings size={17} strokeWidth={2.4} />
+              <Settings size={18} strokeWidth={2.4} />
             </button>
           </div>
         </div>
