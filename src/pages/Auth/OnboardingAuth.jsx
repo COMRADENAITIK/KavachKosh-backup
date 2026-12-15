@@ -31,6 +31,8 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
   const [otp, setOtp] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [shieldErr, setShieldErr] = useState(false);
+  const [workersErr, setWorkersErr] = useState(false);
   const spokenOnce = useRef('');
 
   const say = useCallback(
@@ -167,23 +169,45 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
 
   if (screen === 'lang') {
     return (
-      <div className="flex min-h-screen flex-col bg-canvas px-4 pb-6 pt-10">
+      <div className="flex min-h-screen flex-col bg-canvas px-4 pb-5 pt-6">
         <div className="flex flex-col items-center text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink text-saffron shadow-card">
-            <ShieldCheck size={34} strokeWidth={2.4} />
+          <span className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-white text-saffron shadow-card ring-1 ring-line/70">
+            {!shieldErr ? (
+              <img
+                src="/assets/hero-shield.png"
+                alt={L(lang, 'कवचकोष सुरक्षा ढाल', 'KavachKosh shield')}
+                onError={() => setShieldErr(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center bg-ink text-saffron">
+                <ShieldCheck size={30} strokeWidth={2.4} />
+              </span>
+            )}
           </span>
-          <h1 className="mt-4 text-[30px] font-black leading-none tracking-tight text-ink">
+          <h1 className="mt-3 text-[28px] font-black leading-none tracking-tight text-ink">
             कवचकोष
           </h1>
-          <p className="mt-1 text-sm font-bold uppercase tracking-[0.22em] text-saffron-deep">
+          <p className="mt-1 text-xs font-bold uppercase tracking-[0.22em] text-saffron-deep">
             KavachKosh
           </p>
-          <p className="mt-3 max-w-[19rem] text-[15px] font-semibold leading-snug text-ink-soft">
+          <p className="mt-2 max-w-[19rem] text-[14px] font-semibold leading-snug text-ink-soft">
             {L(lang, 'अपनी भाषा चुनें', 'Choose your language')}
           </p>
         </div>
 
-        <div className="mt-7 flex flex-1 flex-col gap-3">
+        {!workersErr ? (
+          <div className="mt-3.5 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line/70">
+            <img
+              src="/assets/onboarding-workers.png"
+              alt={L(lang, 'सुरक्षित भारतीय श्रमिक', 'Protected Indian workers')}
+              onError={() => setWorkersErr(true)}
+              className="aspect-[16/9] max-h-36 w-full object-cover"
+            />
+          </div>
+        ) : null}
+
+        <div className="mt-4 flex flex-1 flex-col gap-2.5">
           {[
             { code: 'hi-IN', big: 'हिन्दी', small: 'Hindi', greeting: 'नमस्ते! मैं कवचकोष हूँ। मैं आपकी मजदूरी का हिसाब रखूँगा।' },
             { code: 'en-IN', big: 'English', small: 'अंग्रेज़ी', greeting: 'Hello! I am KavachKosh. I will keep a record of your daily wages.' },
@@ -194,7 +218,7 @@ export default function OnboardingAuth({ lang, setLang, onAuthed }) {
                 key={option.code}
                 type="button"
                 onClick={() => chooseLanguage(option.code)}
-                className={`kk-tap relative flex min-h-[118px] w-full items-center gap-4 rounded-card border-2 bg-white p-4 text-left shadow-card ${
+                className={`kk-tap relative flex min-h-[96px] w-full items-center gap-4 rounded-card border-2 bg-white p-3.5 text-left shadow-card ${
                   active ? 'border-saffron ring-2 ring-saffron/25' : 'border-transparent'
                 }`}
               >

@@ -12,6 +12,7 @@ export default function Header({ lang = 'hi-IN', onToggleLang, aiMode = 'demo', 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [shieldErr, setShieldErr] = useState(false);
 
   const live = aiMode === 'live';
   const statusLabel = live
@@ -43,8 +44,17 @@ export default function Header({ lang = 'hi-IN', onToggleLang, aiMode = 'demo', 
       <header className="sticky top-0 z-30 bg-ink text-white">
         <div className="flex items-center justify-between gap-2 px-4 pb-2.5 pt-3">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/12 ring-1 ring-white/20">
-              <ShieldCheck size={20} strokeWidth={2.5} className="text-saffron" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/12 ring-1 ring-white/20">
+              {!shieldErr ? (
+                <img
+                  src="/assets/hero-shield.png"
+                  alt=""
+                  onError={() => setShieldErr(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <ShieldCheck size={20} strokeWidth={2.5} className="text-saffron" />
+              )}
             </span>
             <div className="min-w-0 leading-none">
               <div className="truncate text-[15px] font-extrabold tracking-tight">

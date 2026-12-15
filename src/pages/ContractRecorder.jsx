@@ -37,6 +37,7 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [proofImgErr, setProofImgErr] = useState(false);
 
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
@@ -467,12 +468,24 @@ export default function ContractRecorder({ lang, contract, onContract, onAiMode,
       ) : null}
 
       {!contract ? (
-        <div className="rounded-2xl bg-ink/5 px-4 py-3 text-[12px] font-semibold leading-relaxed text-ink-soft">
-          {L(
-            lang,
-            'सुझाव: ठेकेदार से कहें — “रोज कितना, कितने दिन, कौन सा काम, कहाँ।” यही बात रिकॉर्ड होगी।',
-            'Tip: ask the contractor — “how much per day, how many days, which work, where.” That is what gets recorded.'
-          )}
+        <div className="space-y-2.5">
+          {!proofImgErr ? (
+            <div className="overflow-hidden rounded-card bg-white p-1.5 shadow-card ring-1 ring-line/70">
+              <img
+                src="/assets/voice-proof.png"
+                alt={L(lang, 'आवाज़ से सुरक्षित सबूत', 'Voice to verified proof')}
+                onError={() => setProofImgErr(true)}
+                className="aspect-[16/9] max-h-36 w-full rounded-xl object-cover"
+              />
+            </div>
+          ) : null}
+          <div className="rounded-2xl bg-ink/5 px-4 py-3 text-[12px] font-semibold leading-relaxed text-ink-soft">
+            {L(
+              lang,
+              'सुझाव: ठेकेदार से कहें — “रोज कितना, कितने दिन, कौन सा काम, कहाँ।” यही बात रिकॉर्ड होगी।',
+              'Tip: ask the contractor — “how much per day, how many days, which work, where.” That is what gets recorded.'
+            )}
+          </div>
         </div>
       ) : null}
     </div>

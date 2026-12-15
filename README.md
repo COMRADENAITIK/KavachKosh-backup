@@ -8,10 +8,11 @@
 
 Hundreds of millions of migrant and daily-wage workers lose rightful earnings and government welfare benefits due to unrecorded verbal contracts, literacy barriers, and complex grievance paperwork. **KavachKosh** gives workers a simple Hindi/English voice-first workflow that works both online (with Gemini Flash + Supabase sync) and **100% offline** (IndexedDB + Web Crypto SHA-256 + Offline Demo Mode):
 
-1. **Verbal Contract Vault**: Records worker-employer verbal agreements, extracts structured wage terms via Gemini Flash (with automatic backup-key failover & Offline Demo fallback), and generates a tamper-evident **Web Crypto SHA-256** proof hash.
-2. **Offline-First Wage Ledger**: Logs daily attendance, expected vs. paid wages, and payment mode in **IndexedDB** (`idb`), queuing automatic sync to Supabase when connectivity returns.
-3. **Document Scanner & Legal Claim Router**: Scans wage slips/muster rolls, drafts bilingual English & Hindi complaint letters, and exports a formal **PDF claim dossier** (`jspdf`) stamped with the contract's SHA-256 proof hash.
-4. **Welfare Scheme Matcher**: Evaluates worker eligibility against 10 verified Indian welfare schemes (e-Shram, PM-SYM, Ayushman Bharat PM-JAY, BOCW, MGNREGA, PMJJBY, PMSBY, ONORC, PM SVANidhi, State Labour Welfare Board) with spoken Hindi & English explanations.
+1. **Language-First Onboarding & PIN Security**: Hindi/English voice-first onboarding (`hi-IN` / `en-IN`) with 10-digit mobile + 4-digit PIN hashed using salted **Web Crypto SHA-256** (`hashPin` / `verifyPin` — zero plaintext PIN storage).
+2. **Verbal Contract Vault**: Records worker-employer verbal agreements, extracts structured wage terms via Gemini Flash (with automatic backup-key failover & Offline Demo fallback), and generates a tamper-evident **Web Crypto SHA-256** proof hash.
+3. **Offline-First Wage Ledger**: Logs daily attendance, expected vs. paid wages, and payment mode in **IndexedDB** (`idb`), verifying entries against the worker's PIN hash and triggering instant **Wage Theft Alerts**.
+4. **Document Scanner & Legal Claim Router**: Scans wage slips/muster rolls, drafts bilingual English & Hindi complaint letters, and exports a formal **PDF claim dossier** (`jspdf`) stamped with the contract's SHA-256 proof hash.
+5. **Welfare Scheme Matcher & Data Control**: Evaluates worker eligibility against 10 verified Indian welfare schemes with spoken Hindi & English audio guides, plus a **"Delete My Data / मेरा डेटा हटाएँ"** control in Settings to wipe IndexedDB and local session state on demand.
 
 ---
 
@@ -30,19 +31,23 @@ Hundreds of millions of migrant and daily-wage workers lose rightful earnings an
 ```text
 KavachKosh/
 ├── .env.example                 # Template for Gemini & Supabase env variables
-├── .gitignore                   # Strictly ignores .env, *.env, googleapi.env, node_modules/, dist/
+├── .gitignore                   # Strictly ignores .env, *.env, *.zip, screenshots/, node_modules/, dist/
 ├── index.html                   # PWA entry HTML
 ├── package.json                 # Dependencies & scripts (dev, build, preview, test)
 ├── package-lock.json
 ├── README.md
 ├── vite.config.js               # Vite + React + Tailwind v4 + VitePWA config
 ├── docs/
+│   ├── DEMO_SCRIPTS.md          # 3 live Hindi verbal contract exhibition scripts
+│   ├── EXHIBITION_PITCH.md      # 2-minute live pitch + top 8 tough judge Q&As
 │   ├── FAH.txt                  # Problem statement & core solution notes
+│   ├── QA_CHECKLIST.md          # Phone, laptop & Airplane Mode verification checklist
 │   └── plans/                   # Team & member master plan PDFs
 ├── public/
+│   ├── assets/                  # UI illustrations (hero-shield, onboarding-workers, voice-proof)
 │   └── icon.svg                 # App & PWA manifest icon
 ├── supabase/
-│   └── schema.sql               # Tables (workers, contracts, wage_logs, claims) + contract-audio bucket
+│   └── schema.sql               # Tables, contract-audio bucket, Demo RLS + Production auth.uid() RLS
 ├── tests/                       # Vitest unit & offline-engine suites
 └── src/
     ├── App.jsx
